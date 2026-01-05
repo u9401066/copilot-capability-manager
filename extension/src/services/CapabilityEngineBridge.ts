@@ -142,6 +142,8 @@ export interface EngineResponse {
   success: boolean;
   data?: any;
   error?: string;
+  status?: string;
+  execution_id?: string;
 }
 
 export class CapabilityEngineBridge {
@@ -150,20 +152,19 @@ export class CapabilityEngineBridge {
   private process: ChildProcess | null = null;
   private outputChannel: vscode.OutputChannel;
 
-  constructor(extensionPath: string) {
-    this.pythonPath = 'python'; // 可從設定讀取
-    this.enginePath = path.join(extensionPath, '..', 'src', 'capability_engine');
-    this.outputChannel = vscode.window.createOutputChannel('Capability Engine');
+  constructor(outputChannel: vscode.OutputChannel, workspaceRoot: string) {
+    this.pythonPath = 'uv run python'; // 使用 uv 執行
+    this.enginePath = path.join(workspaceRoot, 'src', 'capability_engine');
+    this.outputChannel = outputChannel;
   }
 
   /**
    * 驗證圖結構
    */
   async validateGraph(graph: CapabilityGraph): Promise<{ valid: boolean; errors: string[] }> {
-    const result = await this.runCommand({
-      command: 'validate',
-      graph,
-    });
+    const result = await this.runCliCommand('validate', [
+      '--graph_json', JSON.stringify(graph)
+    ]);
 
     if (result.success) {
       return result.data;
@@ -176,36 +177,9 @@ export class CapabilityEngineBridge {
    * 計算複雜度指標
    */
   async calculateMetrics(graph: CapabilityGraph): Promise<GraphMetrics | null> {
-    const result = await this.runCommand({
-      command: 'metrics',
-      graph,
-    });
-
-    return result.success ? result.data : null;
-  }
-
-  /**
-   * 執行能力圖
-   */
-  async execute(
-    graph: CapabilityGraph,
-    variables?: Record<string, any>,
-    options?: {
-      onNodeStart?: (nodeId: string, nodeType: NodeType) => void;
-      onNodeComplete?: (nodeId: string, status: ExecutionStatus) => void;
-      onInteraction?: (type: string, prompt: string, options?: string[]) => Promise<any>;
-    }
-  ): Promise<ExecutionTrace | null> {
-    // 設定互動回調
-    if (options?.onInteraction) {
-      this.setupInteractionHandler(options.onInteraction);
-    }
-
-    const result = await this.runCommand({
-      command: 'execute',
-      graph,
-      variables,
-    });
+    const result = await this.runCliCommand('metrics', [
+      '--graph_json', JSON.stringify(graph)
+    ]);
 
     return result.success ? result.data : null;
   }
@@ -213,11 +187,10 @@ export class CapabilityEngineBridge {
   /**
    * 轉換為 Mermaid 格式
    */
-  async toMermaid(graph: CapabilityGraph): Promise<string> {
-    const result = await this.runCommand({
-      command: 'mermaid',
-      graph,
-    });
+  async toMermaid(capabilityId: string): Promise<string> {
+    const result = await this.runCliCommand('mermaid', [
+      '--capability_id', capabilityId
+    ]);
 
     return result.success ? result.data : '';
   }
@@ -233,87 +206,67 @@ export class CapabilityEngineBridge {
   }
 
   /**
-   * 執行 Python 命令
+   * 開始執行能力
    */
-  private async runCommand(cmd: EngineCommand): Promise<EngineResponse> {
+  async startCapability(
+    capabilityId: string,
+    executionId: string,
+    inputs: Record<string, any> = {}
+  ): Promise<EngineResponse> {
+    return this.runCliCommand('start', [
+      capabilityId,
+      executionId,
+      '--inputs', JSON.stringify(inputs)
+    ]);
+  }
+
+  /**
+   * 完成當前步驟
+   */
+  async completeStep(
+    executionId: string,
+    outputs: Record<string, any> = {}
+  ): Promise<EngineResponse> {
+    return this.runCliCommand('complete', [
+      executionId,
+      '--outputs', JSON.stringify(outputs)
+    ]);
+  }
+
+  /**
+   * 取得執行狀態
+   */
+  async getStatus(executionId: string): Promise<EngineResponse> {
+    return this.runCliCommand('status', [executionId]);
+  }
+
+  /**
+   * 執行底層 CLI 命令
+   */
+  private async runCliCommand(command: string, args: string[]): Promise<EngineResponse> {
     return new Promise((resolve) => {
-      const pythonCode = `
-import sys
-import json
-sys.path.insert(0, '${this.enginePath.replace(/\\/g, '\\\\')}')
-sys.path.insert(0, '${path.dirname(this.enginePath).replace(/\\/g, '\\\\')}')
+      const fullArgs = ['run', 'python', this.enginePath, command, ...args];
+      
+      const process = spawn(this.pythonPath, fullArgs, {
+        cwd: path.dirname(path.dirname(path.dirname(this.enginePath)))
+      });
 
-from capability_engine.graph import CapabilityGraph
-from capability_engine.adaptive import AdaptiveGraphEngine
-import asyncio
-
-cmd = json.loads('''${JSON.stringify(cmd)}''')
-
-def main():
-    if cmd['command'] == 'validate':
-        graph = CapabilityGraph.from_dict(cmd['graph'])
-        valid, errors = graph.validate()
-        return {'success': True, 'data': {'valid': valid, 'errors': errors}}
-    
-    elif cmd['command'] == 'metrics':
-        graph = CapabilityGraph.from_dict(cmd['graph'])
-        metrics = graph.calculate_metrics()
-        return {'success': True, 'data': {
-            'node_count': metrics.node_count,
-            'edge_count': metrics.edge_count,
-            'cyclomatic_complexity': metrics.cyclomatic_complexity,
-            'max_depth': metrics.max_depth,
-            'branch_factor': metrics.branch_factor,
-            'max_iterations': metrics.max_iterations,
-            'interaction_count': metrics.interaction_count,
-            'parallel_branches': metrics.parallel_branches,
-            'abstract_nodes': metrics.abstract_nodes,
-            'complexity_score': metrics.complexity_score,
-            'complexity_level': metrics.complexity_level.value,
-        }}
-    
-    elif cmd['command'] == 'mermaid':
-        graph = CapabilityGraph.from_dict(cmd['graph'])
-        return {'success': True, 'data': graph.to_mermaid()}
-    
-    else:
-        return {'success': False, 'error': f"Unknown command: {cmd['command']}"}
-
-try:
-    result = main()
-    print(json.dumps(result))
-except Exception as e:
-    print(json.dumps({'success': False, 'error': str(e)}))
-`;
-
-      const process = spawn(this.pythonPath, ['-c', pythonCode]);
       let stdout = '';
       let stderr = '';
 
-      process.stdout.on('data', (data) => {
-        stdout += data.toString();
-      });
+      process.stdout.on('data', (data: any) => stdout += data.toString());
+      process.stderr.on('data', (data: any) => stderr += data.toString());
 
-      process.stderr.on('data', (data) => {
-        stderr += data.toString();
-        this.outputChannel.appendLine(`[stderr] ${data.toString()}`);
-      });
-
-      process.on('close', (code) => {
+      process.on('close', (code: any) => {
         if (code === 0 && stdout) {
           try {
-            const result = JSON.parse(stdout.trim());
-            resolve(result);
+            resolve(JSON.parse(stdout.trim()));
           } catch (e) {
-            resolve({ success: false, error: `Failed to parse output: ${stdout}` });
+            resolve({ success: false, error: `Parse error: ${stdout}` });
           }
         } else {
-          resolve({ success: false, error: stderr || `Process exited with code ${code}` });
+          resolve({ success: false, error: stderr || `Exit code ${code}` });
         }
-      });
-
-      process.on('error', (err) => {
-        resolve({ success: false, error: err.message });
       });
     });
   }
@@ -345,7 +298,7 @@ export async function showGraphPreview(
   bridge: CapabilityEngineBridge,
   graph: CapabilityGraph
 ): Promise<void> {
-  const mermaid = await bridge.toMermaid(graph);
+  const mermaid = await bridge.toMermaid(graph.id);
   const metrics = await bridge.calculateMetrics(graph);
 
   const panel = vscode.window.createWebviewPanel(
@@ -432,41 +385,30 @@ function getComplexityColor(level?: string): string {
  */
 export async function executeWithProgress(
   bridge: CapabilityEngineBridge,
-  graph: CapabilityGraph,
+  capabilityId: string,
   variables?: Record<string, any>
-): Promise<ExecutionTrace | null> {
+): Promise<void> {
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `執行: ${graph.name || graph.id}`,
+      title: `執行: ${capabilityId}`,
       cancellable: true,
     },
-    async (progress, token) => {
-      token.onCancellationRequested(() => {
-        bridge.stop();
-      });
-
-      const trace = await bridge.execute(graph, variables, {
-        onNodeStart: (nodeId, nodeType) => {
-          progress.report({ message: `執行 ${nodeId}...` });
-        },
-        onNodeComplete: (nodeId, status) => {
-          const icon = status === 'completed' ? '✅' : status === 'failed' ? '❌' : '⏭️';
-          progress.report({ message: `${icon} ${nodeId}` });
-        },
-      });
-
-      if (trace?.status === 'completed') {
-        vscode.window.showInformationMessage(
-          `✅ 執行完成！共 ${trace.executed_nodes} 個節點，耗時 ${trace.steps.reduce((sum, s) => sum + (s.retry_count || 0), 0)} 次重試`
-        );
-      } else if (trace?.status === 'failed') {
-        vscode.window.showErrorMessage(
-          `❌ 執行失敗：${trace.steps.find(s => s.status === 'failed')?.error?.message || 'Unknown error'}`
-        );
+    async (progress: vscode.Progress<{ message?: string; increment?: number }>, token: vscode.CancellationToken) => {
+      const executionId = `exec-${Date.now()}`;
+      
+      progress.report({ message: '正在啟動...' });
+      const startResult = await bridge.startCapability(capabilityId, executionId, variables);
+      
+      if (!startResult.success) {
+        vscode.window.showErrorMessage(`啟動失敗: ${startResult.error}`);
+        return;
       }
 
-      return trace;
+      vscode.window.showInformationMessage(`🚀 Capability "${capabilityId}" 已啟動！請查看 AGENTS.md 並與 Copilot 互動。`);
+      
+      // 在新架構下，我們不自動執行所有步驟，而是讓用戶手動點擊 "Complete Step"
+      // 或者我們可以提供一個自動模式，但這需要 Copilot 的反饋
     }
   );
 }

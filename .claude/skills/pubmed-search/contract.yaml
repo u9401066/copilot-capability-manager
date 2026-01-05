@@ -1,0 +1,12 @@
+id: pubmed-search
+version: "1.0"
+semantic_tags:
+  domain: ["medical"]
+  capabilities: ["literature_search"]
+contract:
+  inputs:
+    - name: query
+      type: string
+  outputs:
+    - name: pmids
+      type: string[]

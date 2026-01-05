@@ -1,0 +1,21 @@
+{
+  "execution_id": "exec-123",
+  "capability_id": "abstract-capability",
+  "current_node_id": "end",
+  "status": "completed",
+  "variables": {
+    "query": "remimazolam",
+    "pmids": [
+      "123",
+      "456"
+    ]
+  },
+  "history": [
+    "start",
+    "find_papers",
+    "end"
+  ],
+  "started_at": "",
+  "updated_at": "2026-01-05T16:55:18.468118",
+  "checkpoint_path": "/home/eric/workspace251229/copilot-capability-manager/tests/temp_checkpoints/abstract-capability-20260105-165518.json"
+}

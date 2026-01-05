@@ -14,9 +14,11 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<TreeItemType> 
 
     private skillService: SkillService;
     private skills: Skill[] = [];
+    private mode: 'active' | 'bank';
 
-    constructor(skillService: SkillService) {
+    constructor(skillService: SkillService, mode: 'active' | 'bank' = 'active') {
         this.skillService = skillService;
+        this.mode = mode;
         this.loadSkills();
     }
 
@@ -29,7 +31,11 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<TreeItemType> 
     }
 
     private async loadSkills(): Promise<void> {
-        this.skills = await this.skillService.listSkills();
+        if (this.mode === 'active') {
+            this.skills = await this.skillService.listActiveSkills();
+        } else {
+            this.skills = await this.skillService.listBankSkills();
+        }
     }
 
     getTreeItem(element: TreeItemType): vscode.TreeItem {

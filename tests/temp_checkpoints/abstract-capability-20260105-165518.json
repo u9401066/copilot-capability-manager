@@ -1,0 +1,16 @@
+{
+  "capability": "abstract-capability",
+  "execution_id": "exec-123",
+  "status": "completed",
+  "progress": {
+    "total": 3,
+    "completed": 3
+  },
+  "currentItem": "end",
+  "completedItems": [
+    "start",
+    "find_papers",
+    "end"
+  ],
+  "errors": []
+}

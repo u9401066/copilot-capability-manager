@@ -4,27 +4,37 @@
 
 ## 🎯 當前焦點
 
-- 完成 `MVP-SPEC.md` 的最終審查與架構一致性修正
-- 確立 Capability-Centric 架構，捨棄實體檔案移動的 Skill Bank 方案
-- 準備 Git 提交並進入實作階段
+- 完成 DDD 架構重構與測試驗證
+- Python 引擎採用 Domain-Driven Design 分層架構
+- TypeScript Bridge 與 VS Code Extension 整合完成
+- 程式碼品質優化 (Ruff + Pytest 100%)
+
+## Current Goals
+
+- 準備 Git 提交與推送
+- 更新 README 文檔
+- 測試 VS Code Extension UI 整合
+- 驗證 AGENTS.md 動態注入機制
 
 ## 📝 進行中的變更
 
-| 檔案 | 變更內容 |
-|------|----------|
-| `docs/MVP-SPEC.md` | 修正衝突、新增機制詳解、安全規範與實作優先級 |
-| `memory-bank/` | 更新進度與上下文以符合最新架構決策 |
+| 檔案                         | 變更內容                                                     |
+|------------------------------|--------------------------------------------------------------|
+| `src/capability_engine/`     | 完成 DDD 分層重構 (Domain/Application/Infrastructure/Runtime) |
+| `tests/`                     | 新增 E2E 測試與 DDD 單元測試                                   |
+| `extension/src/services/`    | 修復 TS 編譯錯誤，更新 Bridge 與 Service                       |
 
 ## ⚠️ 待解決
 
-- 清理舊有的 Skill Bank 相關程式碼 (Python & TS)
-- 實作 `contract.yaml` 的解析邏輯
+- Mypy 模組路徑衝突 (功能正常，需配置優化)
+- Ruff 剩餘 130 處警告 (主要為中文文檔與風格建議)
 
 ## 💡 重要決定
 
-- **Capability-Centric**：Skill 檔案夾 (\`.claude/skills/\`) 保持穩定，不進行刪除或移動。
-- **動態編譯**：透過 \`PromptCompiler\` 將當前步驟所需的 Skill 內容動態注入 \`AGENTS.md\`。
-- **抽象節點**：支援透過標籤與契約自動匹配最適 Skill。
+- **DDD 架構**：Domain (聚合根 CapabilityGraph) → Application (Use Cases) → Infrastructure (CLI/MCP)
+- **測試策略**：E2E + 單元測試雙重驗證，確保核心邏輯正確
+- **程式碼整潔**：移除舊版冗餘檔案 (adaptive.py, fallback.py, graph.py, resolver.py)
+- **JIT 注入模式**：透過 CLI subcommands 動態更新 AGENTS.md
 
 ## 📁 相關檔案
 
@@ -39,9 +49,11 @@ docs/
 
 ## 🔜 下一步
 
-1. Git Commit & Push (Branch: \`feat/mvp-spec-final\`)
-2. 實作 \`SkillRegistry\` 核心邏輯
-3. 實作 \`PromptCompiler\` 基礎原型
+1. Git Commit & Push
+2. 測試 VS Code Extension UI 執行流程
+3. 驗證 AGENTS.md 動態更新機制
+4. 完善錯誤處理與日誌記錄
 
 ---
-*Last updated: 2026-01-05*
+
+Last updated: 2026-01-05

@@ -12,6 +12,7 @@ import { Skill, SkillFrontmatter, SkillCategory } from '../types';
 
 export class SkillService {
     private skillsDir: string;
+    private bankDir: string;
     private workspaceRoot: string;
 
     constructor(workspaceRoot: string) {
@@ -20,23 +21,38 @@ export class SkillService {
         const config = vscode.workspace.getConfiguration('ccm');
         const skillsPath = config.get<string>('skillsPath') || '.claude/skills';
         this.skillsDir = path.join(workspaceRoot, skillsPath);
+        this.bankDir = path.join(workspaceRoot, '.ccm/skill-bank');
     }
 
     /**
-     * 列出所有 Skills
+     * 列出所有活躍 Skills (.claude/skills)
      */
-    async listSkills(): Promise<Skill[]> {
+    async listActiveSkills(): Promise<Skill[]> {
+        return this.listSkillsFromDir(this.skillsDir);
+    }
+
+    /**
+     * 列出所有 Bank Skills (.ccm/skill-bank)
+     */
+    async listBankSkills(): Promise<Skill[]> {
+        return this.listSkillsFromDir(this.bankDir);
+    }
+
+    /**
+     * 從指定目錄列出 Skills
+     */
+    private async listSkillsFromDir(dirPath: string): Promise<Skill[]> {
         const skills: Skill[] = [];
         
         try {
             // 確保目錄存在
-            await this.ensureDirectory(this.skillsDir);
+            await this.ensureDirectory(dirPath);
             
-            const dirs = await fs.readdir(this.skillsDir, { withFileTypes: true });
+            const dirs = await fs.readdir(dirPath, { withFileTypes: true });
             
             for (const dir of dirs) {
-                if (dir.isDirectory()) {
-                    const skillPath = path.join(this.skillsDir, dir.name, 'SKILL.md');
+                if (dir.isDirectory() && !dir.name.startsWith('_')) {
+                    const skillPath = path.join(dirPath, dir.name, 'SKILL.md');
                     if (await this.fileExists(skillPath)) {
                         try {
                             const skill = await this.loadSkill(skillPath, dir.name);
@@ -48,32 +64,41 @@ export class SkillService {
                 }
             }
         } catch (err) {
-            console.error('Failed to list skills:', err);
+            console.error(`Failed to list skills from ${dirPath}:`, err);
         }
         
         return skills.sort((a, b) => a.name.localeCompare(b.name));
     }
 
     /**
-     * 取得單一 Skill
+     * 取得單一 Skill (優先從 Bank 找)
      */
     async getSkill(id: string): Promise<Skill | null> {
-        const skillPath = path.join(this.skillsDir, id, 'SKILL.md');
-        if (await this.fileExists(skillPath)) {
-            return this.loadSkill(skillPath, id);
+        // 先找 Bank
+        const bankPath = path.join(this.bankDir, id, 'SKILL.md');
+        if (await this.fileExists(bankPath)) {
+            return this.loadSkill(bankPath, id);
         }
+        
+        // 再找 Active
+        const activePath = path.join(this.skillsDir, id, 'SKILL.md');
+        if (await this.fileExists(activePath)) {
+            return this.loadSkill(activePath, id);
+        }
+        
         return null;
     }
 
     /**
-     * 建立新 Skill
+     * 建立新 Skill (預設建立在 Bank)
      */
-    async createSkill(skill: Skill): Promise<void> {
-        const skillDir = path.join(this.skillsDir, skill.id);
+    async createSkill(skill: Skill, inBank: boolean = true): Promise<void> {
+        const targetDir = inBank ? this.bankDir : this.skillsDir;
+        const skillDir = path.join(targetDir, skill.id);
         
         // 檢查是否已存在
         if (await this.fileExists(skillDir)) {
-            throw new Error(`Skill "${skill.id}" 已存在`);
+            throw new Error(`Skill "${skill.id}" 已存在於 ${inBank ? 'Bank' : 'Active'}`);
         }
         
         // 建立目錄
@@ -88,27 +113,48 @@ export class SkillService {
      * 更新 Skill
      */
     async updateSkill(id: string, skill: Skill): Promise<void> {
-        const skillPath = path.join(this.skillsDir, id, 'SKILL.md');
-        
-        if (!await this.fileExists(skillPath)) {
-            throw new Error(`Skill "${id}" 不存在`);
-        }
+        // 同時更新 Bank 和 Active (如果存在)
+        const bankPath = path.join(this.bankDir, id, 'SKILL.md');
+        const activePath = path.join(this.skillsDir, id, 'SKILL.md');
         
         const content = this.serializeSkill(skill);
-        await fs.writeFile(skillPath, content, 'utf-8');
+        
+        if (await this.fileExists(bankPath)) {
+            await fs.writeFile(bankPath, content, 'utf-8');
+        }
+        
+        if (await this.fileExists(activePath)) {
+            await fs.writeFile(activePath, content, 'utf-8');
+        }
+        
+        if (!await this.fileExists(bankPath) && !await this.fileExists(activePath)) {
+            throw new Error(`Skill "${id}" 不存在`);
+        }
     }
 
     /**
      * 刪除 Skill
      */
     async deleteSkill(id: string): Promise<void> {
-        const skillDir = path.join(this.skillsDir, id);
+        const bankDir = path.join(this.bankDir, id);
+        const activeDir = path.join(this.skillsDir, id);
         
-        if (!await this.fileExists(skillDir)) {
-            throw new Error(`Skill "${id}" 不存在`);
+        if (await this.fileExists(bankDir)) {
+            await fs.rm(bankDir, { recursive: true, force: true });
         }
         
-        await fs.rm(skillDir, { recursive: true });
+        if (await this.fileExists(activeDir)) {
+            await fs.rm(activeDir, { recursive: true, force: true });
+        }
+    }
+
+    /**
+     * 同步 Skills (呼叫 Python 引擎)
+     */
+    async syncProfile(profileId: string): Promise<void> {
+        // 這裡未來會呼叫 Python subprocess
+        // 目前先手動模擬或留空
+        console.log(`Syncing profile: ${profileId}`);
     }
 
     /**

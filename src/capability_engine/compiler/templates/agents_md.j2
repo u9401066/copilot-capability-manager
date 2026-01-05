@@ -1,0 +1,27 @@
+# 🤖 當前任務指令 (由 CCM 自動生成)
+
+## 📍 當前進度
+- **能力**: {{ capability_name }} ({{ capability_id }})
+- **階段**: {{ current_node_id }}
+- **狀態**: {{ status }}
+
+## 📝 任務背景
+{{ description }}
+
+{% if skill_content %}
+## 🛠️ 當前可用 Skills (已注入)
+> 以下是為完成當前步驟特別挑選的技能說明：
+
+{{ skill_content }}
+{% endif %}
+
+## 📥 輸入數據
+{% for key, value in variables.items() %}
+- `{{ key }}`: {{ value }}
+{% endfor %}
+
+## ⚙️ 執行指令
+{{ instructions }}
+
+## 💾 狀態追蹤
+> Checkpoint: {{ execution_id }} | Node: {{ current_node_id }}

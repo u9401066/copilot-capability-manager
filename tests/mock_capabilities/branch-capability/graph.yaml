@@ -1,0 +1,30 @@
+id: branch-capability
+name: "Branch Capability"
+version: "1.0.0"
+nodes:
+  - id: start
+    type: control.start
+  - id: check_input
+    type: control.branch
+    conditions:
+      - name: is_pdf
+        expression: "input_type == 'pdf'"
+        target: read_pdf
+      - name: is_text
+        expression: "input_type == 'text'"
+        target: read_text
+  - id: read_pdf
+    type: skill
+    skill_id: pdf-reader
+  - id: read_text
+    type: skill
+    skill_id: text-reader
+  - id: end
+    type: control.end
+edges:
+  - from: start
+    to: check_input
+  - from: read_pdf
+    to: end
+  - from: read_text
+    to: end

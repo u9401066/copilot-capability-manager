@@ -5,7 +5,7 @@
  */
 
 import * as vscode from 'vscode';
-import { SkillService, CapabilityService } from './services';
+import { SkillService, CapabilityService, CapabilityEngineBridge } from './services';
 import { SkillTreeProvider, SkillManagerProvider, CapabilityBuilderProvider, CapabilityTreeProvider } from './providers';
 import { registerCommands } from './commands';
 
@@ -18,12 +18,17 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
     }
 
+    const workspaceRoot = workspaceFolder.uri.fsPath;
+
     // 初始化服務
-    const skillService = new SkillService(workspaceFolder.uri.fsPath);
-    const capabilityService = new CapabilityService(workspaceFolder.uri.fsPath, skillService);
+    const outputChannel = vscode.window.createOutputChannel('CCM Engine');
+    const bridge = new CapabilityEngineBridge(outputChannel, workspaceRoot);
+    const skillService = new SkillService(workspaceRoot);
+    const capabilityService = new CapabilityService(workspaceRoot, skillService);
 
     // 初始化 Providers
-    const skillTreeProvider = new SkillTreeProvider(skillService);
+    const activeSkillTreeProvider = new SkillTreeProvider(skillService, 'active');
+    const bankSkillTreeProvider = new SkillTreeProvider(skillService, 'bank');
     const capabilityTreeProvider = new CapabilityTreeProvider(capabilityService);
     const skillManagerProvider = new SkillManagerProvider(context.extensionUri, skillService);
     const capabilityBuilderProvider = new CapabilityBuilderProvider(
@@ -34,7 +39,11 @@ export function activate(context: vscode.ExtensionContext): void {
 
     // 註冊 TreeViews
     context.subscriptions.push(
-        vscode.window.registerTreeDataProvider('ccm.skillExplorer', skillTreeProvider)
+        vscode.window.registerTreeDataProvider('ccm.activeSkills', activeSkillTreeProvider)
+    );
+    
+    context.subscriptions.push(
+        vscode.window.registerTreeDataProvider('ccm.skillBank', bankSkillTreeProvider)
     );
     
     context.subscriptions.push(
@@ -61,7 +70,9 @@ export function activate(context: vscode.ExtensionContext): void {
         context,
         skillService,
         capabilityService,
-        skillTreeProvider,
+        bridge,
+        activeSkillTreeProvider,
+        bankSkillTreeProvider,
         capabilityTreeProvider,
         skillManagerProvider,
         capabilityBuilderProvider
@@ -71,16 +82,26 @@ export function activate(context: vscode.ExtensionContext): void {
     const config = vscode.workspace.getConfiguration('ccm');
     if (config.get<boolean>('autoRefresh', true)) {
         const skillsPath = config.get<string>('skillsPath', '.claude/skills');
+        const bankPath = '.ccm/skill-bank';
         const promptsPath = config.get<string>('promptsPath', '.github/prompts');
         
-        // Skills 監視
-        const skillWatcher = vscode.workspace.createFileSystemWatcher(
+        // Active Skills 監視
+        const activeWatcher = vscode.workspace.createFileSystemWatcher(
             new vscode.RelativePattern(workspaceFolder, `${skillsPath}/**/SKILL.md`)
         );
-        skillWatcher.onDidCreate(() => skillTreeProvider.refresh());
-        skillWatcher.onDidDelete(() => skillTreeProvider.refresh());
-        skillWatcher.onDidChange(() => skillTreeProvider.refresh());
-        context.subscriptions.push(skillWatcher);
+        activeWatcher.onDidCreate(() => activeSkillTreeProvider.refresh());
+        activeWatcher.onDidDelete(() => activeSkillTreeProvider.refresh());
+        activeWatcher.onDidChange(() => activeSkillTreeProvider.refresh());
+        context.subscriptions.push(activeWatcher);
+
+        // Bank Skills 監視
+        const bankWatcher = vscode.workspace.createFileSystemWatcher(
+            new vscode.RelativePattern(workspaceFolder, `${bankPath}/**/SKILL.md`)
+        );
+        bankWatcher.onDidCreate(() => bankSkillTreeProvider.refresh());
+        bankWatcher.onDidDelete(() => bankSkillTreeProvider.refresh());
+        bankWatcher.onDidChange(() => bankSkillTreeProvider.refresh());
+        context.subscriptions.push(bankWatcher);
         
         // Capabilities 監視
         const capWatcher = vscode.workspace.createFileSystemWatcher(

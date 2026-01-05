@@ -1,0 +1,21 @@
+{
+  "execution_id": "test-cli-1",
+  "capability_id": "abstract-capability",
+  "current_node_id": "end",
+  "status": "running",
+  "variables": {
+    "query": "test",
+    "pmids": [
+      "123"
+    ]
+  },
+  "history": [
+    "start",
+    "start",
+    "find_papers",
+    "find_papers"
+  ],
+  "started_at": "",
+  "updated_at": "2026-01-05T16:13:31.149434",
+  "checkpoint_path": "/home/eric/workspace251229/copilot-capability-manager/memory-bank/checkpoints/abstract-capability-20260105-161310.json"
+}

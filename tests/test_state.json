@@ -1,0 +1,14 @@
+{
+  "execution_id": "test-exec-001",
+  "capability_id": "test-capability",
+  "current_node_id": "step1",
+  "status": "running",
+  "variables": {
+    "query": "AI in anesthesia"
+  },
+  "history": [
+    "start"
+  ],
+  "started_at": "",
+  "updated_at": "2026-01-05T16:00:19.107565"
+}

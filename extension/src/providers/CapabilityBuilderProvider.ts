@@ -34,7 +34,7 @@ export class CapabilityBuilderProvider implements vscode.WebviewViewProvider {
         this._view = webviewView;
 
         // 載入可用的 Skills
-        this.availableSkills = await this.skillService.listSkills();
+        this.availableSkills = await this.skillService.listActiveSkills();
 
         webviewView.webview.options = {
             enableScripts: true,

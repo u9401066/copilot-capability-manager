@@ -4,7 +4,7 @@ MCP 伺服器入口點
 
 使用方式：
     python -m src.capability_engine.infrastructure.mcp.server
-    
+
 或透過 mcp.json 設定讓 VS Code 自動啟動
 """
 

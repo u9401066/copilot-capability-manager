@@ -1,234 +1,24 @@
-# AGENTS.md - VS Code Copilot Agent 指引
+# 🤖 當前任務指令 (由 CCM 自動生成)
 
-此文件為 VS Code GitHub Copilot 的 Agent Mode 提供專案上下文。
+## 📍 當前進度
+- **能力**: Abstract Capability (abstract-capability)
+- **階段**: end
+- **狀態**: running
 
----
+## 📝 任務背景
+無描述
 
-## 🚀 能力自動觸發系統 (Capability Auto-Trigger)
 
-### ⚡ 核心規則
 
-**當偵測到以下情境時，必須先讀取對應的 CAPABILITY.md 再執行：**
+## 📥 輸入數據
 
-| 觸發條件 | 能力 | 載入路徑 |
-|----------|------|----------|
-| 用戶提到「報告」「PDF」「文獻」「論文」 | write-report | `.claude/capabilities/write-report/CAPABILITY.md` |
-| 用戶提到「部署」「deploy」「上線」 | project-deploy | `.claude/capabilities/project-deploy/CAPABILITY.md` |
-| 用戶提到「commit」「提交」「push」 | git-commit | `.claude/capabilities/git-commit/CAPABILITY.md` |
-| 用戶提到「審查」「review」程式碼 | code-review | `.claude/capabilities/code-review/CAPABILITY.md` |
-| 用戶提到「重構」「refactor」「拆分」 | code-refactor | `.claude/capabilities/code-refactor/CAPABILITY.md` |
-| 用戶提到「清理」「cleanup」 | cleanup | `.claude/capabilities/cleanup/CAPABILITY.md` |
+- `query`: test
 
-> 📋 **完整能力清單**：`.claude/capabilities/registry.yaml`
+- `pmids`: ['123']
 
-### 觸發流程
 
-```
-用戶輸入
-    │
-    ├──► 匹配觸發條件?
-    │         │
-    │         ├── YES ──► 讀取 CAPABILITY.md ──► 執行能力流程
-    │         │
-    │         └── NO  ──► 一般對話處理
-    │
-    └──► 明確使用 /cp.xxx ──► 載入 prompt file ──► 執行能力流程
-```
+## ⚙️ 執行指令
+任務已完成。
 
----
-
-## 🎯 /cp.xxx 指令系統
-
-本專案使用 **Prompt Files** 實現自定義斜線指令（明確觸發方式）。
-
-### 可用指令
-
-| 指令 | 說明 | 對應能力 |
-|------|------|----------|
-| `/cp.write_report` | 📝 撰寫報告 | write-report |
-| `/cp.project_check` | 🔍 專案檢查 | project-check |
-| `/cp.deploy` | 🚀 部署專案 | project-deploy |
-| `/cp.cleanup` | 🧹 清理專案 | cleanup |
-| `/cp.commit` | 📦 Git 提交 | git-commit |
-| `/cp.new_skill` | 🧩 新增技能 | new-skill |
-| `/cp.new_capability` | 🔗 新增能力 | new-capability |
-| `/cp.help` | ❓ 顯示說明 | - |
-
-### 運作原理
-
-```
-用戶輸入 /cp.xxx
-    ↓
-VS Code 載入 .github/prompts/cp.xxx.prompt.md
-    ↓
-Prompt 指向 .claude/capabilities/{id}/CAPABILITY.md
-    ↓
-Agent 依照 CAPABILITY.md 執行流程
-```
-
----
-
-## 📦 Skill 系統
-
-Skills 是可重用的能力模組，位於 `.claude/skills/`。
-
-### Skill 層級
-
-```
-┌─────────────────────────────────────────────────────────┐
-│ Composite Skills (組合能力)                              │
-│  ├─ literature-retrieval (文獻檢索 = search + filter)   │
-│  └─ report-writing (讀寫報告 = read + write + validate) │
-├─────────────────────────────────────────────────────────┤
-│ Atomic Skills (原子技能)                                 │
-│  ├─ 文獻類：literature-search, literature-filter        │
-│  ├─ 報告類：pdf-reader, note-writer, content-validator │
-│  ├─ 文件類：report-formatter, readme-updater, ...      │
-│  ├─ Git類：git-precommit, git-pusher                   │
-│  └─ 維護類：memory-updater, temp-cleaner, ...          │
-└─────────────────────────────────────────────────────────┘
-```
-
-### 可用 Skills
-
-| 類別 | Skill ID | 說明 |
-|------|----------|------|
-| **文獻檢索** | `literature-search` | 多策略文獻搜尋 (MCP) |
-| | `literature-filter` | 文獻過濾與確認 |
-| | `literature-retrieval` | 🔗 組合：搜尋 + 過濾 |
-| **報告撰寫** | `pdf-reader` | PDF 讀取與轉換 |
-| | `note-writer` | 結構化筆記撰寫 |
-| | `content-validator` | 內容準確性驗證 |
-| | `report-formatter` | 報告格式化 |
-| | `report-writing` | 🔗 組合：讀寫報告流程 |
-| **文件** | `readme-updater` | README 更新 |
-| | `changelog-updater` | CHANGELOG 更新 |
-| | `roadmap-updater` | ROADMAP 更新 |
-| **專案** | `project-checker` | 專案狀態檢查 |
-| | `memory-updater` | Memory Bank 同步 |
-| | `memory-checkpoint` | 記憶檢查點 |
-| **品質** | `code-reviewer` | 程式碼審查 |
-| | `test-generator` | 測試生成 |
-| **Git** | `git-precommit` | 提交前檢查 |
-| | `git-pusher` | Git 推送 |
-| **維護** | `temp-cleaner` | 清理暫存 |
-| | `code-refactor` | 程式碼重構 |
-| **架構** | `ddd-architect` | DDD 架構輔助 |
-| | `project-init` | 專案初始化 |
-
-### 使用 Skill
-
-執行 Skill 時，參考對應的 SKILL.md：
-
-```
-.claude/skills/{skill-id}/SKILL.md
-```
-
----
-
-## 📋 專案規則
-
-### 法規層級
-
-1. **憲法**：`CONSTITUTION.md` - 最高原則
-2. **子法**：`.github/bylaws/*.md` - 細則規範
-3. **技能**：`.claude/skills/*/SKILL.md` - 操作程序
-
-### Memory Bank 同步
-
-每次重要操作必須更新 Memory Bank：
-
-| 操作 | 更新文件 |
-|------|----------|
-| 完成任務 | `memory-bank/progress.md` (Done) |
-| 開始任務 | `memory-bank/progress.md` (Doing) |
-| 重大決策 | `memory-bank/decisionLog.md` |
-| 架構變更 | `memory-bank/architect.md` |
-
-### Git 工作流
-
-提交前檢查清單：
-- ✅ Memory Bank 同步（必要）
-- 📖 README 更新（如需要）
-- 📋 CHANGELOG 更新（如需要）
-- 🗺️ ROADMAP 更新（如需要）
-
----
-
-## 🔧 擴展能力
-
-### 新增 Skill
-
-1. 建立目錄：`.claude/skills/{skill-id}/`
-2. 建立 `SKILL.md` 定義技能
-3. 在 Capability 中引用
-
-### 新增 Capability
-
-1. 建立 `.github/prompts/cp.{id}.prompt.md`
-2. 定義執行步驟，引用 Skills
-3. 更新 `cp.help.prompt.md`
-
-詳見：`/cp.new_skill` 和 `/cp.new_capability`
-
----
-
-## 📁 專案結構
-
-```text
-copilot-capability-manager/
-├── .github/
-│   ├── prompts/               # Prompt Files (觸發 /cp.xxx)
-│   └── bylaws/                # 子法規
-├── .claude/
-│   ├── skills/                # 原子技能 (Atomic Skills)
-│   └── capabilities/          # 能力定義 (NEW!)
-│       ├── registry.yaml      # 能力註冊表
-│       └── {capability-id}/
-│           └── CAPABILITY.md  # 能力文件
-├── memory-bank/               # 專案記憶
-├── AGENTS.md                  # 本文件
-├── CONSTITUTION.md            # 憲法
-└── README.md                  # 專案說明
-```
-
----
-
-## 🏗️ 三層架構
-
-```text
-┌─────────────────────────────────────────────────────────────────┐
-│                     Capability Layer                             │
-│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐            │
-│  │ write-report │ │ git-commit   │ │ code-review  │ ...        │
-│  └──────────────┘ └──────────────┘ └──────────────┘            │
-│         │                │                │                     │
-│         └────────────────┼────────────────┘                     │
-│                          ▼                                      │
-│              .claude/capabilities/registry.yaml                 │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     Skill Layer                                  │
-│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐   │
-│  │ pdf-reader │ │lit-search  │ │note-writer │ │report-fmt  │   │
-│  └────────────┘ └────────────┘ └────────────┘ └────────────┘   │
-│                  .claude/skills/{id}/SKILL.md                   │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     Tool Layer                                   │
-│  MCP Tools: pubmed-search, zotero-keeper, pylance, ...          │
-│  VS Code: read_file, create_file, run_in_terminal, ...          │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 回應風格
-
-- 使用**繁體中文**
-- 提供清晰的步驟說明
-- 執行操作後更新 Memory Bank
+## 💾 狀態追蹤
+> Checkpoint: test-cli-1 | Node: end

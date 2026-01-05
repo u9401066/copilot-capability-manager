@@ -2,6 +2,58 @@
 
 > 🔬 **研究導向路線圖** - 這是一個探索性專案，版本迭代以概念驗證為主
 
+## 🚀 執行路線圖 (Execution Roadmap)
+
+### 階段 1：MVP - 核心引擎與 Skill Bank (當前階段)
+**目標**：建立基礎架構，解決 200+ Skills 的載入與管理問題。
+
+- [x] **Git 環境配置** (u9401066)
+- [x] **市場調研 (Market Research)** - 執行 10+ 次搜尋，確認無重複輪子
+- [x] **MVP 規格書 (MVP-SPEC.md)** - 定義設計原則與資料結構
+  - [x] **設計原則**：不使用 KG (Knowledge Graph)，改用結構化 Tree + 條件分支
+- [x] **Skill Bank 核心實作**
+  - [x] `SkillBankService`: 備份、同步、Registry 管理
+  - [x] `ProfileManager`: Profile 定義與切換邏輯
+  - [x] `SkillSyncEngine`: 高階同步 API 與事件系統
+- [ ] **VS Code Extension UI**
+  - [ ] **Skill TreeView**: 顯示活躍與可用 Skills (Bank)
+  - [ ] **Profile Switcher**: 一鍵切換工作情境
+  - [ ] **Sync Status**: 顯示同步進度與錯誤
+- [ ] **Prompt Compiler (MVP)**
+  - [ ] 解析 `graph.yaml` 並生成 `AGENTS.md`
+  - [ ] 整合 Skill Bank 自動同步所需 Skills
+- [ ] **整合測試**
+  - [ ] 測試 `/cp.xxx` 觸發時的自動同步流程
+  - [ ] 驗證 Copilot 是否正確讀取同步後的 `SKILL.md`
+
+### 階段 2：能力編排與可視化 (Q1 2026)
+**目標**：提供圖形化界面編輯能力，並強化編譯器的邏輯處理。
+
+- [ ] **Capability Builder (GUI)**
+  - [ ] 拖拽式節點編輯 (Nodes & Edges)
+  - [ ] 屬性面板 (Properties Panel) - 支援條件分支與滿足條件設定
+  - [ ] 即時編譯預覽
+- [ ] **進階編譯器功能**
+  - [ ] 條件分支 (Conditional Branching) 處理
+  - [ ] 循環 (Loop) 邏輯編譯
+  - [ ] 狀態恢復 (Checkpointing) 整合
+- [ ] **多 Agent 協作**
+  - [ ] 定義不同 Agent 的職責邊界
+  - [ ] 跨 Agent 的上下文傳遞
+
+### 階段 3：語義匹配與自適應 (Q2 2026)
+**目標**：利用 LLM 進行語義層級的能力匹配，減少人工配置。
+
+- [ ] **Semantic Skill Discovery**
+  - [ ] 基於向量搜尋的 Skill 推薦
+  - [ ] 自動生成 `contract.yaml`
+- [ ] **Adaptive Graph**
+  - [ ] 根據執行結果動態調整路徑
+  - [ ] 自動修復失敗的節點
+- [ ] **能力測量與評估**
+  - [ ] 建立能力執行成功率指標
+  - [ ] 自動優化 Prompt 模板
+
 ---
 
 ## 🎯 核心問題：何謂「能力」(Capability)？
@@ -14,6 +66,7 @@ Q2: 能力可以被「測量」嗎？如何衡量？
 Q3: 能力可以被「組合」嗎？組合邏輯是什麼？
 Q4: 能力可以被「抽象」嗎？抽象層次有幾層？
 Q5: 能力可以被「驗證」嗎？正確性如何定義？
+Q6: 為什麼不喜歡 KG？因為 KG 無法描述 Skill 重用次數、條件分支與滿足條件。
 ```
 
 ### 工作假設 (Working Hypothesis)

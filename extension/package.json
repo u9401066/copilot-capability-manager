@@ -41,8 +41,13 @@
     "views": {
       "capability-manager": [
         {
-          "id": "ccm.skillExplorer",
-          "name": "Skills",
+          "id": "ccm.activeSkills",
+          "name": "Active Skills (.claude/skills)",
+          "type": "tree"
+        },
+        {
+          "id": "ccm.skillBank",
+          "name": "Skill Bank (.ccm/skill-bank)",
           "type": "tree"
         },
         {
@@ -54,15 +59,28 @@
           "id": "ccm.skillManager",
           "name": "Skill Editor",
           "type": "webview"
-        },
-        {
-          "id": "ccm.capabilityBuilder",
-          "name": "Capability Builder",
-          "type": "webview"
         }
       ]
     },
     "commands": [
+      {
+        "command": "ccm.sync.profile",
+        "title": "切換 Profile 並同步",
+        "icon": "$(sync)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.sync.capability",
+        "title": "同步 Capability 所需 Skills",
+        "icon": "$(cloud-download)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.bank.backup",
+        "title": "備份到 Skill Bank",
+        "icon": "$(archive)",
+        "category": "Capability Manager"
+      },
       {
         "command": "ccm.skill.create",
         "title": "新增 Skill",
@@ -94,6 +112,12 @@
         "category": "Capability Manager"
       },
       {
+        "command": "ccm.bank.refresh",
+        "title": "重新整理 Skill Bank",
+        "icon": "$(refresh)",
+        "category": "Capability Manager"
+      },
+      {
         "command": "ccm.skill.openFile",
         "title": "開啟 SKILL.md",
         "icon": "$(go-to-file)",
@@ -118,6 +142,18 @@
         "category": "Capability Manager"
       },
       {
+        "command": "ccm.capability.run",
+        "title": "執行 Capability",
+        "icon": "$(play)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.capability.completeStep",
+        "title": "完成當前步驟",
+        "icon": "$(check)",
+        "category": "Capability Manager"
+      },
+      {
         "command": "ccm.capability.export",
         "title": "匯出 Prompt File",
         "icon": "$(export)",
@@ -127,13 +163,28 @@
     "menus": {
       "view/title": [
         {
-          "command": "ccm.skill.create",
-          "when": "view == ccm.skillExplorer",
+          "command": "ccm.skill.refresh",
+          "when": "view == ccm.activeSkills",
           "group": "navigation"
         },
         {
-          "command": "ccm.skill.refresh",
-          "when": "view == ccm.skillExplorer",
+          "command": "ccm.bank.refresh",
+          "when": "view == ccm.skillBank",
+          "group": "navigation"
+        },
+        {
+          "command": "ccm.sync.profile",
+          "when": "view == ccm.activeSkills",
+          "group": "navigation"
+        },
+        {
+          "command": "ccm.bank.backup",
+          "when": "view == ccm.skillBank",
+          "group": "navigation"
+        },
+        {
+          "command": "ccm.skill.create",
+          "when": "view == ccm.skillBank",
           "group": "navigation"
         },
         {
@@ -150,26 +201,36 @@
       "view/item/context": [
         {
           "command": "ccm.skill.edit",
-          "when": "view == ccm.skillExplorer && viewItem == skill",
+          "when": "view == ccm.skillBank && viewItem == skill",
           "group": "inline"
         },
         {
           "command": "ccm.skill.delete",
-          "when": "view == ccm.skillExplorer && viewItem == skill",
+          "when": "view == ccm.skillBank && viewItem == skill",
           "group": "inline"
         },
         {
           "command": "ccm.skill.duplicate",
-          "when": "view == ccm.skillExplorer && viewItem == skill"
+          "when": "view == ccm.skillBank && viewItem == skill"
         },
         {
           "command": "ccm.skill.openFile",
-          "when": "view == ccm.skillExplorer && viewItem == skill"
+          "when": "viewItem == skill"
         },
         {
           "command": "ccm.capability.edit",
           "when": "view == ccm.capabilityExplorer && viewItem == capability",
           "group": "inline"
+        },
+        {
+          "command": "ccm.capability.run",
+          "when": "view == ccm.capabilityExplorer && viewItem == capability",
+          "group": "inline"
+        },
+        {
+          "command": "ccm.capability.completeStep",
+          "when": "view == ccm.capabilityExplorer",
+          "group": "navigation"
         }
       ]
     },

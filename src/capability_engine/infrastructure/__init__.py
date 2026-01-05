@@ -9,9 +9,9 @@ from .prompt import PromptGenerator, PromptInjector, PromptTemplate
 __all__ = [
     # MCP
     "CapabilityMCPServer",
-    "run_mcp_server",
     # Prompt
     "PromptGenerator",
     "PromptInjector",
     "PromptTemplate",
+    "run_mcp_server",
 ]

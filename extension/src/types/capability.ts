@@ -31,6 +31,10 @@ export type StepType = 'skill' | 'branch' | 'loop' | 'parallel' | 'merge';
 export interface CapabilityStep {
     /** 步驟 ID（用於節點連接）*/
     id?: string;
+    /** 步驟名稱 */
+    name?: string;
+    /** 步驟描述 */
+    description?: string;
     /** 步驟順序（線性流程用）*/
     order: number;
     /** 步驟類型 */

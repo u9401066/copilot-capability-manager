@@ -4,26 +4,27 @@ Domain - Value Objects - Contract
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
 class NodeContract:
     """
-    節點契約（值物件 - 不可變）
+    節點契約 (值物件 - 不可變)
     定義抽象節點的輸入輸出規格
     """
     inputs: tuple[str, ...] = field(default_factory=tuple)
     outputs: tuple[str, ...] = field(default_factory=tuple)
     capabilities: tuple[str, ...] = field(default_factory=tuple)
-    
+
     @classmethod
     def create(
         cls,
         inputs: list[str] | None = None,
         outputs: list[str] | None = None,
         capabilities: list[str] | None = None,
-    ) -> "NodeContract":
+    ) -> NodeContract:
         return cls(
             inputs=tuple(inputs or []),
             outputs=tuple(outputs or []),
@@ -34,7 +35,7 @@ class NodeContract:
 @dataclass(frozen=True)
 class Implementation:
     """
-    具體實現（值物件 - 不可變）
+    具體實現 (值物件 - 不可變)
     定義抽象節點的一個具體實現
     """
     id: str
@@ -42,7 +43,7 @@ class Implementation:
     priority: int = 1
     conditions: tuple[str, ...] = field(default_factory=tuple)
     fallbacks: tuple[str, ...] = field(default_factory=tuple)
-    
+
     @classmethod
     def create(
         cls,
@@ -51,7 +52,7 @@ class Implementation:
         priority: int = 1,
         conditions: list[str] | None = None,
         fallbacks: list[str] | None = None,
-    ) -> "Implementation":
+    ) -> Implementation:
         return cls(
             id=id,
             skill_id=skill_id,
@@ -64,7 +65,7 @@ class Implementation:
 @dataclass(frozen=True)
 class BranchCondition:
     """
-    分支條件（值物件 - 不可變）
+    分支條件 (值物件 - 不可變)
     """
     name: str
     expression: str

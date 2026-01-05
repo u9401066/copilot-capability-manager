@@ -1,0 +1,16 @@
+id: test-capability
+name: "Test Capability"
+version: "1.0.0"
+nodes:
+  - id: start
+    type: control.start
+  - id: step1
+    type: skill
+    skill_id: test-skill
+  - id: end
+    type: control.end
+edges:
+  - from: start
+    to: step1
+  - from: step1
+    to: end

@@ -1,0 +1,14 @@
+id: test-skill
+version: "1.0"
+semantic_tags:
+  domain: ["test"]
+  capabilities: ["testing"]
+contract:
+  inputs:
+    - name: input1
+      type: string
+  outputs:
+    - name: output1
+      type: string
+tools:
+  required: ["test_tool"]

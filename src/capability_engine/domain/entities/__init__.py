@@ -3,12 +3,12 @@ Domain - Entities
 領域層實體匯出
 """
 
-from .node import GraphNode
 from .edge import GraphEdge
 from .graph import CapabilityGraph
+from .node import GraphNode
 
 __all__ = [
-    "GraphNode",
-    "GraphEdge",
     "CapabilityGraph",
+    "GraphEdge",
+    "GraphNode",
 ]

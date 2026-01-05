@@ -2,19 +2,21 @@
 
 ## Done
 
-- Git config 設定完成 (u9401066)
-- MVP-SPEC.md 建立與最終審查完成（Capability-Centric 架構）
-- 核心架構決策：Skill 穩定區 (Read/Update) 與 Capability 動態區 (CRUD)
-- 移除過時的 Skill Bank 同步機制與 API 定義
-- 完善抽象節點匹配、互動節點協議與安全隱私規範
+- 完成 Python 核心引擎 DDD 重構
+- 修復 E2E 測試 checkpoint 狀態 bug
+- 建立 tests/test_ddd_layers.py 驗證各層邏輯
+- 修復 VS Code Extension TypeScript 編譯錯誤
+- 執行 ruff 自動修正程式碼風格
+- 修正全形標點符號問題
+- 清理舊版冗餘檔案 (adaptive.py, fallback.py, graph.py, resolver.py, test_engine.py, test_ddd.py)
+- 確認所有測試 100% 通過 (4/4 passed)
 
 ## Doing
 
-- 準備進入實作階段：SkillRegistry 與 PromptCompiler
+- 準備 Git 提交與 Push
 
 ## Next
 
-- 實作 `SkillRegistry`：索引 200+ Skills
-- 實作 `PromptCompiler`：Graph -> AGENTS.md
-- 實作 VS Code TreeView UI (Capability & Skill Browser)
-- 建立 Checkpoint 機制
+- 測試 VS Code Extension UI 整合
+- 驗證 AGENTS.md 動態注入機制
+- 完善錯誤處理與日誌記錄

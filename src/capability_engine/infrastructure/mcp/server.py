@@ -9,8 +9,8 @@ MCP (Model Context Protocol) 是 Copilot 支援的標準協議。
 import asyncio
 import json
 import sys
-from typing import Any
 from dataclasses import dataclass
+from typing import Any
 
 # MCP Server 的核心協議實現
 # 參考: https://modelcontextprotocol.io/
@@ -35,9 +35,9 @@ class MCPResource:
 class CapabilityMCPServer:
     """
     能力引擎 MCP 伺服器
-    
-    提供以下 MCP Tools 給 Copilot：
-    
+
+    提供以下 MCP Tools 給 Copilot:
+
     1. execute_capability - 執行能力圖
     2. resolve_abstract_node - 解析抽象節點
     3. validate_graph - 驗證圖結構
@@ -45,11 +45,11 @@ class CapabilityMCPServer:
     5. list_capabilities - 列出所有能力
     6. get_capability_status - 取得執行狀態
     """
-    
+
     def __init__(self, capabilities_dir: str = ".claude/capabilities"):
         self.capabilities_dir = capabilities_dir
         self._running_capabilities: dict[str, Any] = {}
-        
+
     def get_tools(self) -> list[MCPTool]:
         """回傳可用的 MCP Tools"""
         return [
@@ -157,7 +157,7 @@ class CapabilityMCPServer:
                 }
             ),
         ]
-    
+
     def get_resources(self) -> list[MCPResource]:
         """回傳可用的 MCP Resources"""
         return [
@@ -172,7 +172,7 @@ class CapabilityMCPServer:
                 mime_type="application/json"
             ),
         ]
-    
+
     async def handle_tool_call(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """處理 MCP Tool 調用"""
         handlers = {
@@ -183,74 +183,73 @@ class CapabilityMCPServer:
             "list_capabilities": self._list_capabilities,
             "get_capability_status": self._get_capability_status,
         }
-        
+
         handler = handlers.get(tool_name)
         if not handler:
             return {"error": f"Unknown tool: {tool_name}"}
-        
+
         try:
             return await handler(arguments)
         except Exception as e:
             return {"error": str(e)}
-    
+
     async def _execute_capability(self, args: dict[str, Any]) -> dict[str, Any]:
         """執行能力"""
-        from ..domain.entities import CapabilityGraph
         from ..application.use_cases import ExecuteCapabilityUseCase
-        
+
         capability_id = args["capability_id"]
         inputs = args.get("inputs", {})
         options = args.get("options", {})
-        
+
         # 載入能力圖
         graph = await self._load_capability_graph(capability_id)
         if not graph:
             return {"error": f"Capability not found: {capability_id}"}
-        
+
         # 建立用例並執行
         use_case = ExecuteCapabilityUseCase()
         result = await use_case.execute(graph, inputs, options)
-        
+
         return result
-    
+
     async def _resolve_abstract_node(self, args: dict[str, Any]) -> dict[str, Any]:
         """解析抽象節點"""
         from ..application.services import NodeResolverService
-        
+
         contract = args["contract"]
         context = args.get("context", {})
-        
+
         resolver = NodeResolverService()
         implementation = await resolver.resolve(contract, context)
-        
+
         return {
             "resolved": True,
             "implementation": implementation,
         }
-    
+
     async def _validate_graph(self, args: dict[str, Any]) -> dict[str, Any]:
         """驗證圖結構"""
-        from ..domain.entities import CapabilityGraph
         from ..application.services import GraphValidatorService
-        
+        from ..domain.entities import CapabilityGraph
+
         graph_data = args["graph"]
         graph = CapabilityGraph.from_dict(graph_data)
-        
+
         validator = GraphValidatorService()
         result = validator.validate(graph)
-        
+
         return result
-    
+
     async def _get_complexity_metrics(self, args: dict[str, Any]) -> dict[str, Any]:
         """取得複雜度"""
         capability_id = args["capability_id"]
-        
+
         graph = await self._load_capability_graph(capability_id)
         if not graph:
             return {"error": f"Capability not found: {capability_id}"}
-        
+
         metrics = graph.calculate_complexity()
-        
+
         return {
             "skill_count": metrics.skill_count,
             "abstract_count": metrics.abstract_count,
@@ -261,55 +260,58 @@ class CapabilityMCPServer:
             "total": metrics.total,
             "level": metrics.level.value,
         }
-    
+
     async def _list_capabilities(self, args: dict[str, Any]) -> dict[str, Any]:
         """列出所有能力"""
         from pathlib import Path
+
         import yaml
-        
+
         registry_path = Path(self.capabilities_dir) / "registry.yaml"
-        
+
         if not registry_path.exists():
             return {"capabilities": [], "count": 0}
-        
+
         with open(registry_path) as f:
             registry = yaml.safe_load(f)
-        
+
         capabilities = registry.get("capabilities", [])
         category = args.get("category")
-        
+
         if category:
             capabilities = [c for c in capabilities if c.get("category") == category]
-        
+
         return {
             "capabilities": capabilities,
             "count": len(capabilities),
         }
-    
+
     async def _get_capability_status(self, args: dict[str, Any]) -> dict[str, Any]:
         """取得執行狀態"""
         execution_id = args["execution_id"]
-        
+
         if execution_id not in self._running_capabilities:
             return {"error": f"Execution not found: {execution_id}"}
-        
+
         status = self._running_capabilities[execution_id]
         return status
-    
+
     async def _load_capability_graph(self, capability_id: str):
         """載入能力圖"""
         from pathlib import Path
+
         import yaml
+
         from ..domain.entities import CapabilityGraph
-        
+
         graph_path = Path(self.capabilities_dir) / capability_id / "graph.yaml"
-        
+
         if not graph_path.exists():
             return None
-        
+
         with open(graph_path) as f:
             data = yaml.safe_load(f)
-        
+
         return CapabilityGraph.from_dict(data)
 
 
@@ -318,19 +320,19 @@ class CapabilityMCPServer:
 async def run_mcp_server():
     """運行 MCP Server (stdio 模式)"""
     server = CapabilityMCPServer()
-    
+
     while True:
         try:
             # 從 stdin 讀取 JSON-RPC 請求
             line = await asyncio.get_event_loop().run_in_executor(None, sys.stdin.readline)
             if not line:
                 break
-            
+
             request = json.loads(line)
             method = request.get("method")
             params = request.get("params", {})
             request_id = request.get("id")
-            
+
             # 處理請求
             if method == "tools/list":
                 result = {
@@ -360,7 +362,7 @@ async def run_mcp_server():
                 }
             else:
                 result = {"error": f"Unknown method: {method}"}
-            
+
             # 發送回應
             response = {
                 "jsonrpc": "2.0",
@@ -368,7 +370,7 @@ async def run_mcp_server():
                 "result": result,
             }
             print(json.dumps(response), flush=True)
-            
+
         except json.JSONDecodeError:
             continue
         except Exception as e:

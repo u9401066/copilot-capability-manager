@@ -11,7 +11,7 @@ class NodeType(Enum):
     # Skill 節點
     SKILL = "skill"
     ABSTRACT = "abstract"  # 抽象節點 - 延遲綁定
-    
+
     # 控制節點
     START = "control.start"
     END = "control.end"
@@ -22,18 +22,18 @@ class NodeType(Enum):
     LOOP_END = "control.loop_end"
     PARALLEL_SPLIT = "control.parallel_split"
     PARALLEL_JOIN = "control.parallel_join"
-    
+
     # 互動節點
     CONFIRM = "interaction.confirm"
     SELECT = "interaction.select"
     INPUT = "interaction.input"
-    
+
     def is_control(self) -> bool:
         return self.value.startswith("control.")
-    
+
     def is_interaction(self) -> bool:
         return self.value.startswith("interaction.")
-    
+
     def is_abstract(self) -> bool:
         return self == NodeType.ABSTRACT
 

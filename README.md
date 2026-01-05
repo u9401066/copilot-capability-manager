@@ -244,7 +244,18 @@ copilot-capability-manager/
 - [x] MCP Tools 推薦功能
 - [x] 非線性流程支援（分支/迴圈/並行）
 
-### Phase 3: MCP 整合 🚧
+### Phase 3: DDD 重構 ✅ (2026-01-05)
+
+- [x] Domain Layer (CapabilityGraph 聚合根)
+- [x] Application Layer (Use Cases & Services)
+- [x] Infrastructure Layer (CLI, MCP Server, Skill Bank)
+- [x] Runtime Layer (StateManager, TransitionEngine, AbstractNodeResolver)
+- [x] TypeScript Bridge 整合
+- [x] E2E 測試 & DDD 單元測試
+- [x] 程式碼品質優化 (Ruff + Pytest)
+
+### Phase 4: MCP 整合 🚧
+
 - [x] MCP Tool 推薦器
 - [ ] Tool 參數設定 UI
 - [ ] 動態工具載入

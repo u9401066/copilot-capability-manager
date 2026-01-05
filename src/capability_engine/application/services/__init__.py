@@ -3,10 +3,10 @@ Application - Services
 應用層服務匯出
 """
 
-from .resolver import NodeResolverService, GraphValidatorService, SkillRegistry
+from .resolver import GraphValidatorService, NodeResolverService, SkillRegistry
 
 __all__ = [
-    "NodeResolverService",
     "GraphValidatorService",
+    "NodeResolverService",
     "SkillRegistry",
 ]

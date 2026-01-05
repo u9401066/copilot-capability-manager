@@ -1,0 +1,19 @@
+id: abstract-capability
+name: "Abstract Capability"
+version: "1.0.0"
+nodes:
+  - id: start
+    type: control.start
+  - id: find_papers
+    type: abstract
+    requirement:
+      capabilities: ["literature_search"]
+      inputs: ["query"]
+      outputs: ["pmids"]
+  - id: end
+    type: control.end
+edges:
+  - from: start
+    to: find_papers
+  - from: find_papers
+    to: end

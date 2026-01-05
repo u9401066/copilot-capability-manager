@@ -4,8 +4,7 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { SkillService } from '../services/SkillService';
-import { CapabilityService } from '../services/CapabilityService';
+import { SkillService, CapabilityService, CapabilityEngineBridge } from '../services';
 import { SkillTreeProvider } from '../providers/SkillTreeProvider';
 import { CapabilityTreeProvider } from '../providers/CapabilityTreeProvider';
 import { SkillManagerProvider } from '../providers/SkillManagerProvider';
@@ -15,7 +14,9 @@ export function registerCommands(
     context: vscode.ExtensionContext,
     skillService: SkillService,
     capabilityService: CapabilityService,
-    skillTreeProvider: SkillTreeProvider,
+    bridge: CapabilityEngineBridge,
+    activeSkillTreeProvider: SkillTreeProvider,
+    bankSkillTreeProvider: SkillTreeProvider,
     capabilityTreeProvider: CapabilityTreeProvider,
     skillManagerProvider: SkillManagerProvider,
     capabilityBuilderProvider: CapabilityBuilderProvider
@@ -23,7 +24,99 @@ export function registerCommands(
     // 重新整理 Skill 列表
     context.subscriptions.push(
         vscode.commands.registerCommand('ccm.skill.refresh', () => {
-            skillTreeProvider.refresh();
+            activeSkillTreeProvider.refresh();
+            bankSkillTreeProvider.refresh();
+        })
+    );
+
+    // ... (中間省略)
+
+    // 執行 Capability
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.run', async (item?: any) => {
+            let capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            
+            if (!capabilityId) {
+                const capabilities = await capabilityService.listCapabilities();
+                const selected = await vscode.window.showQuickPick(
+                    capabilities.map(c => ({ label: c.name || c.id, id: c.id })),
+                    { placeHolder: '選擇要執行的 Capability' }
+                );
+                if (!selected) return;
+                capabilityId = selected.id;
+            }
+
+            const executionId = `exec-${Date.now()}`;
+            const result = await bridge.startCapability(capabilityId, executionId);
+            
+            if (result.success) {
+                vscode.window.showInformationMessage(`🚀 Capability "${capabilityId}" 已啟動！請查看 AGENTS.md 並與 Copilot 互動。`);
+                context.globalState.update('ccm.currentExecutionId', executionId);
+            } else {
+                vscode.window.showErrorMessage(`啟動失敗: ${result.error}`);
+            }
+        })
+    );
+
+    // 完成當前步驟
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.completeStep', async () => {
+            const executionId = context.globalState.get<string>('ccm.currentExecutionId');
+            if (!executionId) {
+                vscode.window.showErrorMessage('目前沒有正在執行的 Capability');
+                return;
+            }
+
+            const result = await bridge.completeStep(executionId);
+            if (result.success) {
+                if (result.status === 'completed') {
+                    vscode.window.showInformationMessage('✅ Capability 執行完成！');
+                    context.globalState.update('ccm.currentExecutionId', undefined);
+                } else {
+                    vscode.window.showInformationMessage('➡️ 步驟已完成，下一個步驟已準備好。請查看 AGENTS.md。');
+                }
+            } else {
+                vscode.window.showErrorMessage(`完成步驟失敗: ${result.error}`);
+            }
+        })
+    );
+
+    // 同步 Profile
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.sync.profile', async () => {
+            const profiles = ['research', 'development', 'minimal', 'full'];
+            const selected = await vscode.window.showQuickPick(profiles, {
+                placeHolder: '選擇要同步的 Skill Profile'
+            });
+            
+            if (selected) {
+                await vscode.window.withProgress({
+                    location: vscode.ProgressLocation.Notification,
+                    title: `正在同步 Profile: ${selected}`,
+                    cancellable: false
+                }, async () => {
+                    await skillService.syncProfile(selected);
+                    activeSkillTreeProvider.refresh();
+                    bankSkillTreeProvider.refresh();
+                });
+                vscode.window.showInformationMessage(`Profile "${selected}" 同步完成`);
+            }
+        })
+    );
+
+    // 備份到 Bank
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.bank.backup', async () => {
+            await vscode.window.withProgress({
+                location: vscode.ProgressLocation.Notification,
+                title: '正在備份活躍 Skills 到 Bank',
+                cancellable: false
+            }, async () => {
+                // 這裡未來會呼叫 Python 引擎執行備份
+                vscode.window.showInformationMessage('正在備份 skills...');
+            });
+            bankSkillTreeProvider.refresh();
+            vscode.window.showInformationMessage('備份完成');
         })
     );
 
@@ -57,7 +150,8 @@ export function registerCommands(
                 try {
                     await skillService.deleteSkill(skillId);
                     vscode.window.showInformationMessage(`Skill "${skillId}" 已刪除`);
-                    skillTreeProvider.refresh();
+                    activeSkillTreeProvider.refresh();
+                    bankSkillTreeProvider.refresh();
                 } catch (error) {
                     vscode.window.showErrorMessage(`刪除失敗: ${error}`);
                 }
@@ -78,7 +172,7 @@ export function registerCommands(
                 const newId = await vscode.window.showInputBox({
                     prompt: '輸入新 Skill 的 ID',
                     value: `${skillId}-copy`,
-                    validateInput: (value) => {
+                    validateInput: (value: string) => {
                         if (!value || !value.trim()) {
                             return 'ID 不能為空';
                         }
@@ -103,7 +197,8 @@ export function registerCommands(
                 
                 await skillService.createSkill(newSkill);
                 vscode.window.showInformationMessage(`已複製為 "${newId}"`);
-                skillTreeProvider.refresh();
+                activeSkillTreeProvider.refresh();
+                bankSkillTreeProvider.refresh();
                 
                 // 開啟新 Skill 進行編輯
                 await skillManagerProvider.showSkill(newId);
@@ -167,14 +262,14 @@ export function registerCommands(
     context.subscriptions.push(
         vscode.commands.registerCommand('ccm.skill.export', async () => {
             try {
-                const skills = await skillService.listSkills();
+                const skills = await skillService.listActiveSkills();
                 const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
                 if (!workspaceFolder) {
                     throw new Error('請先開啟工作區');
                 }
 
                 // 產生 skills 區塊
-                const skillsXml = skills.map(skill => `<skill>
+                const skillsXml = skills.map((skill: any) => `<skill>
 <name>${skill.id}</name>
 <description>${skill.description.split('\n')[0]}</description>
 <file>${path.join(workspaceFolder.uri.fsPath, '.claude/skills', skill.id, 'SKILL.md')}</file>

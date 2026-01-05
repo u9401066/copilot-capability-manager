@@ -7,11 +7,14 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs/promises';
+// @ts-ignore
+import * as yaml from 'yaml';
 import { Capability, CapabilityStep, PromptFrontmatter } from '../types';
 import { SkillService } from './SkillService';
 
 export class CapabilityService {
     private promptsDir: string;
+    private capabilitiesDir: string;
     private workspaceRoot: string;
     private skillService: SkillService;
 
@@ -23,21 +26,48 @@ export class CapabilityService {
         const config = vscode.workspace.getConfiguration('ccm');
         const promptsPath = config.get<string>('promptsPath') || '.github/prompts';
         this.promptsDir = path.join(workspaceRoot, promptsPath);
+        this.capabilitiesDir = path.join(workspaceRoot, '.claude/capabilities');
     }
 
     /**
-     * 列出所有 Capabilities（cp.*.prompt.md 檔案）
+     * 列出所有 Capabilities
      */
     async listCapabilities(): Promise<Capability[]> {
         const capabilities: Capability[] = [];
         
+        // 1. 從 .claude/capabilities 讀取 (新架構)
+        try {
+            await this.ensureDirectory(this.capabilitiesDir);
+            const dirs = await fs.readdir(this.capabilitiesDir, { withFileTypes: true });
+            
+            for (const dir of dirs) {
+                if (dir.isDirectory() && !dir.name.startsWith('_')) {
+                    const graphPath = path.join(this.capabilitiesDir, dir.name, 'graph.yaml');
+                    if (await this.fileExists(graphPath)) {
+                        try {
+                            const cap = await this.loadCapabilityFromYaml(graphPath, dir.name);
+                            if (cap) capabilities.push(cap);
+                        } catch (err) {
+                            // 忽略載入失敗
+                        }
+                    }
+                }
+            }
+        } catch (err) {
+            // 忽略目錄讀取失敗
+        }
+
+        // 2. 從 .github/prompts 讀取 (舊架構/相容)
         try {
             await this.ensureDirectory(this.promptsDir);
             const files = await fs.readdir(this.promptsDir);
             
             for (const file of files) {
-                // 只處理 cp.*.prompt.md 格式
                 if (file.startsWith('cp.') && file.endsWith('.prompt.md')) {
+                    const id = file.substring(3, file.length - 10);
+                    // 如果已經從 YAML 載入過，跳過
+                    if (capabilities.some(c => c.id === id)) continue;
+
                     const filePath = path.join(this.promptsDir, file);
                     try {
                         const capability = await this.loadCapability(filePath);
@@ -45,21 +75,50 @@ export class CapabilityService {
                             capabilities.push(capability);
                         }
                     } catch (err) {
-                        console.warn(`Failed to load capability ${file}:`, err);
+                        // 忽略載入失敗
                     }
                 }
             }
         } catch (err) {
-            console.error('Failed to list capabilities:', err);
+            // 忽略目錄讀取失敗
         }
         
         return capabilities;
     }
 
     /**
+     * 從 YAML 載入 Capability
+     */
+    private async loadCapabilityFromYaml(filePath: string, id: string): Promise<Capability | null> {
+        const content = await fs.readFile(filePath, 'utf-8');
+        const data = yaml.parse(content);
+        
+        return {
+            id: id,
+            name: data.name || id,
+            description: data.description || '',
+            steps: (data.nodes || []).map((node: any, index: number) => ({
+                id: node.id,
+                order: index + 1,
+                skillId: node.skill_id || node.id,
+                title: node.id,
+                type: node.type === 'skill' ? 'skill' : 'branch' // 簡化對應
+            })),
+            filePath: filePath
+        };
+    }
+
+    /**
      * 取得單一 Capability
      */
     async getCapability(id: string): Promise<Capability | null> {
+        // 1. 優先從 YAML 載入
+        const yamlPath = path.join(this.capabilitiesDir, id, 'graph.yaml');
+        if (await this.fileExists(yamlPath)) {
+            return this.loadCapabilityFromYaml(yamlPath, id);
+        }
+
+        // 2. 從 Prompt File 載入
         const filePath = path.join(this.promptsDir, `cp.${id}.prompt.md`);
         if (await this.fileExists(filePath)) {
             return this.loadCapability(filePath);
@@ -71,6 +130,15 @@ export class CapabilityService {
      * 建立新 Capability
      */
     async createCapability(capability: Capability): Promise<void> {
+        await this.ensureDirectory(this.capabilitiesDir);
+        
+        // 1. 儲存為 YAML (新架構)
+        const yamlContent = this.generateYamlContent(capability);
+        const capDir = path.join(this.capabilitiesDir, capability.id);
+        await this.ensureDirectory(capDir);
+        await fs.writeFile(path.join(capDir, 'graph.yaml'), yamlContent, 'utf-8');
+
+        // 2. 儲存為 Prompt File (相容舊架構)
         await this.ensureDirectory(this.promptsDir);
         const content = await this.generatePromptContent(capability);
         const filePath = path.join(this.promptsDir, `cp.${capability.id}.prompt.md`);
@@ -81,9 +149,94 @@ export class CapabilityService {
      * 更新 Capability
      */
     async updateCapability(id: string, capability: Capability): Promise<void> {
+        // 1. 更新 YAML
+        const yamlContent = this.generateYamlContent(capability);
+        const capDir = path.join(this.capabilitiesDir, id);
+        await this.ensureDirectory(capDir);
+        await fs.writeFile(path.join(capDir, 'graph.yaml'), yamlContent, 'utf-8');
+
+        // 2. 更新 Prompt File
         const content = await this.generatePromptContent(capability);
         const filePath = path.join(this.promptsDir, `cp.${id}.prompt.md`);
         await fs.writeFile(filePath, content, 'utf-8');
+    }
+
+    /**
+     * 生成 YAML 內容
+     */
+    private generateYamlContent(capability: Capability): string {
+        const nodes = capability.steps.map((step, index) => {
+            const nodeId = step.id || `step-${index + 1}`;
+            const node: any = {
+                id: nodeId,
+                type: step.type || 'skill',
+                skill_id: step.skillId,
+                name: step.name || step.title || step.skillId,
+                description: step.description || step.output || ''
+            };
+
+            if (step.type === 'loop' && (step as any).loop) {
+                node.loop = (step as any).loop;
+            }
+
+            return node;
+        });
+
+        const edges: any[] = [];
+        
+        // 如果有明確的 edges，使用它們
+        if (capability.edges && capability.edges.length > 0) {
+            capability.edges.forEach(edge => {
+                edges.push({
+                    source: edge.from,
+                    target: edge.to,
+                    label: edge.label,
+                    type: 'sequence'
+                });
+            });
+        } else {
+            // 否則建立線性序列，並處理分支
+            capability.steps.forEach((step, index) => {
+                const nodeId = step.id || `step-${index + 1}`;
+                
+                // 處理分支
+                if (step.type === 'branch' && (step as any).branches) {
+                    (step as any).branches.forEach((branch: any) => {
+                        const targetId = `step-${parseInt(branch.targetStep) + 1}`;
+                        edges.push({
+                            source: nodeId,
+                            target: targetId,
+                            label: branch.condition,
+                            type: 'branch'
+                        });
+                    });
+                }
+                
+                // 預設下一個步驟 (如果是最後一個則不加)
+                if (index < capability.steps.length - 1) {
+                    const nextId = capability.steps[index + 1].id || `step-${index + 2}`;
+                    // 檢查是否已經有從此節點出發的邊 (避免重複)
+                    if (!edges.find(e => e.source === nodeId && e.target === nextId)) {
+                        edges.push({
+                            source: nodeId,
+                            target: nextId,
+                            type: 'sequence'
+                        });
+                    }
+                }
+            });
+        }
+
+        const data = {
+            id: capability.id,
+            name: capability.name,
+            description: capability.description,
+            version: '1.0.0',
+            nodes,
+            edges
+        };
+
+        return yaml.stringify(data);
     }
 
     /**

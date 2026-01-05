@@ -1,0 +1,18 @@
+{
+  "execution_id": "test-branch-001",
+  "capability_id": "branch-capability",
+  "current_node_id": "end",
+  "status": "pending",
+  "variables": {
+    "input_type": "text"
+  },
+  "history": [
+    "start",
+    "check_input",
+    "read_pdf",
+    "check_input",
+    "read_text"
+  ],
+  "started_at": "",
+  "updated_at": "2026-01-05T16:01:10.477957"
+}
