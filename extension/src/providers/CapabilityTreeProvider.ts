@@ -122,12 +122,16 @@ class CapabilityStepItem extends vscode.TreeItem {
         this.iconPath = new vscode.ThemeIcon('symbol-method');
         this.description = step.skillId;
         
-        // 點擊開啟對應 Skill
-        this.command = {
-            command: 'ccm.skill.openFile',
-            title: '開啟 Skill',
-            arguments: [step.skillId]
-        };
+        // 只有當 skillId 看起來像有效的 skill 才設定點擊命令
+        // 排除 control 節點如 start, end, branch 等
+        const isControlNode = ['start', 'end', 'branch', 'loop', 'parallel'].includes(step.skillId);
+        if (!isControlNode && step.skillId) {
+            this.command = {
+                command: 'ccm.skill.openFile',
+                title: '開啟 Skill',
+                arguments: [step.skillId]
+            };
+        }
         
         this.contextValue = 'capabilityStep';
     }

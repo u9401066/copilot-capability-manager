@@ -49,6 +49,8 @@ export interface CapabilityStep {
     tasks?: string[];
     /** 預期輸出 */
     output?: string;
+    /** 完成條件 */
+    completionCriteria?: string[];
     /** 參數覆寫 */
     parameterOverrides?: Record<string, unknown>;
     /** 執行條件（用於分支）*/

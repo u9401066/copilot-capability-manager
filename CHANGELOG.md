@@ -5,6 +5,28 @@
 格式基於 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，
 專案遵循 [語義化版本](https://semver.org/lang/zh-TW/)。
 
+## [0.1.14] - 2026-01-06
+
+### Added
+- **🛠️ Skill 啟用/停用系統 (Activation/Deactivation Flow)**
+  - 支援從 Skill Bank (庫) 啟用 Skill 到 Active (作用中)
+  - 正如用戶所願，預設新增在 Bank 內的 Skill 需要手動啟用
+  - 支援右鍵功能表「啟用 Skill (Activate)」與「停用 Skill (Deactivate)」
+  - 自動處理目錄複製與同步，保持 .ccm/skill-bank 與 .claude/skills 的隔離
+
+### Fixed
+- **🎨 視覺化編輯器 (Capability Builder) 載入修復**
+  - 修復 CSP (Content Security Policy) 封鎖問題：全面移除 `onclick` 並改用 `addEventListener`
+  - 解決「⏳ 載入 Skills...」卡住的問題：優化 Webview 訊息監聽器綁定順序 (監聽器優先於 ready 訊息)
+  - 簡化元件初始化流程，減少不必要的重試邏輯，提升反應速度
+
+- **🖱️ UI/UX 優化與 Bug 修復**
+  - **MCP Tools 選取修復**：修復 Skill 編輯器中 MCP 工具點擊無反應的問題 (改用 `data-tool` 屬性正確讀取工具名稱)
+  - **命令參數相容性**：修復 `skillId.trim is not a function` 錯誤，所有 Skill 命令現在能同時處理 TreeView 物件與字串 ID
+  - **選單一致性**：修復側邊欄 Active Skills 視圖中 Skill 的編輯/刪除/複製按鈕不顯示的問題
+
+---
+
 ## [0.5.0] - 2025-12-23
 
 ### Added

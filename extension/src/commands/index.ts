@@ -9,6 +9,7 @@ import { SkillTreeProvider } from '../providers/SkillTreeProvider';
 import { CapabilityTreeProvider } from '../providers/CapabilityTreeProvider';
 import { SkillManagerProvider } from '../providers/SkillManagerProvider';
 import { CapabilityBuilderProvider } from '../providers/CapabilityBuilderProvider';
+import { CapabilityBuilderPanel } from '../providers/CapabilityBuilderPanel';
 
 export function registerCommands(
     context: vscode.ExtensionContext,
@@ -21,7 +22,7 @@ export function registerCommands(
     skillManagerProvider: SkillManagerProvider,
     capabilityBuilderProvider: CapabilityBuilderProvider
 ): void {
-    // 重新整理 Skill 列表
+    // 重新整理 Skill 列表 (Active)
     context.subscriptions.push(
         vscode.commands.registerCommand('ccm.skill.refresh', () => {
             activeSkillTreeProvider.refresh();
@@ -29,9 +30,14 @@ export function registerCommands(
         })
     );
 
-    // ... (中間省略)
+    // 重新整理 Bank Skills
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.bank.refresh', () => {
+            bankSkillTreeProvider.refresh();
+        })
+    );
 
-    // 執行 Capability
+    // 執行 Capability (提示用戶使用 /cp.{id} 指令)
     context.subscriptions.push(
         vscode.commands.registerCommand('ccm.capability.run', async (item?: any) => {
             let capabilityId = typeof item === 'string' ? item : item?.capability?.id;
@@ -46,38 +52,61 @@ export function registerCommands(
                 capabilityId = selected.id;
             }
 
-            const executionId = `exec-${Date.now()}`;
-            const result = await bridge.startCapability(capabilityId, executionId);
+            const command = `/cp.${capabilityId}`;
+            const selection = await vscode.window.showInformationMessage(
+                `📋 請在 Copilot Chat 中輸入：\n\n${command} {參數}`,
+                '複製指令',
+                '開啟 Prompt File'
+            );
             
-            if (result.success) {
-                vscode.window.showInformationMessage(`🚀 Capability "${capabilityId}" 已啟動！請查看 AGENTS.md 並與 Copilot 互動。`);
-                context.globalState.update('ccm.currentExecutionId', executionId);
-            } else {
-                vscode.window.showErrorMessage(`啟動失敗: ${result.error}`);
+            if (selection === '複製指令') {
+                await vscode.env.clipboard.writeText(command + ' ');
+                vscode.window.showInformationMessage('✅ 已複製！請貼到 Copilot Chat 並加上參數。');
+            } else if (selection === '開啟 Prompt File') {
+                vscode.commands.executeCommand('ccm.capability.openFile', capabilityId);
             }
         })
     );
 
-    // 完成當前步驟
+    // 開啟 Capability Prompt File
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.capability.completeStep', async () => {
-            const executionId = context.globalState.get<string>('ccm.currentExecutionId');
-            if (!executionId) {
-                vscode.window.showErrorMessage('目前沒有正在執行的 Capability');
+        vscode.commands.registerCommand('ccm.capability.openFile', async (item?: any) => {
+            const capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            if (!capabilityId) {
+                vscode.window.showWarningMessage('請選擇要開啟的 Capability');
                 return;
             }
 
-            const result = await bridge.completeStep(executionId);
-            if (result.success) {
-                if (result.status === 'completed') {
-                    vscode.window.showInformationMessage('✅ Capability 執行完成！');
-                    context.globalState.update('ccm.currentExecutionId', undefined);
-                } else {
-                    vscode.window.showInformationMessage('➡️ 步驟已完成，下一個步驟已準備好。請查看 AGENTS.md。');
-                }
-            } else {
-                vscode.window.showErrorMessage(`完成步驟失敗: ${result.error}`);
+            const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+            if (!workspaceFolder) {
+                vscode.window.showWarningMessage('請先開啟工作區');
+                return;
             }
+
+            const config = vscode.workspace.getConfiguration('ccm');
+            const promptsPath = config.get<string>('promptsPath', '.github/prompts');
+            const promptFilePath = path.join(
+                workspaceFolder.uri.fsPath,
+                promptsPath,
+                `cp.${capabilityId}.prompt.md`
+            );
+
+            const fsModule = await import('fs');
+            if (fsModule.existsSync(promptFilePath)) {
+                const doc = await vscode.workspace.openTextDocument(promptFilePath);
+                await vscode.window.showTextDocument(doc);
+            } else {
+                vscode.window.showWarningMessage(`找不到 Prompt File: cp.${capabilityId}.prompt.md`);
+            }
+        })
+    );
+
+    // 完成當前步驟 (保留但簡化 - 未來可移除)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.completeStep', async () => {
+            vscode.window.showInformationMessage(
+                '💡 Capability 進度由 Copilot 自動追蹤。\n如需手動標記，請編輯 Prompt File 的 checklist。'
+            );
         })
     );
 
@@ -131,7 +160,20 @@ export function registerCommands(
 
     // 編輯 Skill
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.skill.edit', async (skillId: string) => {
+        vscode.commands.registerCommand('ccm.skill.edit', async (skillIdOrItem: string | { id?: string }) => {
+            // 處理不同的輸入類型
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+            
+            if (!skillId) {
+                vscode.window.showWarningMessage('無效的 Skill ID');
+                return;
+            }
+            
             await skillManagerProvider.showSkill(skillId);
             vscode.commands.executeCommand('ccm.skillManager.focus');
         })
@@ -139,7 +181,20 @@ export function registerCommands(
 
     // 刪除 Skill
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.skill.delete', async (skillId: string) => {
+        vscode.commands.registerCommand('ccm.skill.delete', async (skillIdOrItem: string | { id?: string }) => {
+            // 處理不同的輸入類型
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+            
+            if (!skillId) {
+                vscode.window.showWarningMessage('無效的 Skill ID');
+                return;
+            }
+            
             const confirm = await vscode.window.showWarningMessage(
                 `確定要刪除 Skill "${skillId}" 嗎？`,
                 { modal: true },
@@ -161,7 +216,20 @@ export function registerCommands(
 
     // 複製 Skill
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.skill.duplicate', async (skillId: string) => {
+        vscode.commands.registerCommand('ccm.skill.duplicate', async (skillIdOrItem: string | { id?: string }) => {
+            // 處理不同的輸入類型
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+            
+            if (!skillId) {
+                vscode.window.showWarningMessage('無效的 Skill ID');
+                return;
+            }
+            
             try {
                 const skill = await skillService.getSkill(skillId);
                 if (!skill) {
@@ -209,11 +277,77 @@ export function registerCommands(
         })
     );
 
+    // 啟用 Skill (從 Bank 複製到 Active)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.skill.activate', async (skillIdOrItem: string | { id?: string }) => {
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+            
+            if (!skillId) {
+                vscode.window.showWarningMessage('無效的 Skill ID');
+                return;
+            }
+            
+            try {
+                await skillService.activateSkill(skillId);
+                vscode.window.showInformationMessage(`✅ Skill "${skillId}" 已啟用`);
+                activeSkillTreeProvider.refresh();
+                bankSkillTreeProvider.refresh();
+            } catch (error) {
+                vscode.window.showErrorMessage(`啟用失敗: ${error}`);
+            }
+        })
+    );
+
+    // 停用 Skill (從 Active 移除)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.skill.deactivate', async (skillIdOrItem: string | { id?: string }) => {
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+            
+            if (!skillId) {
+                vscode.window.showWarningMessage('無效的 Skill ID');
+                return;
+            }
+            
+            try {
+                await skillService.deactivateSkill(skillId);
+                vscode.window.showInformationMessage(`Skill "${skillId}" 已停用（仍保留在 Bank）`);
+                activeSkillTreeProvider.refresh();
+            } catch (error) {
+                vscode.window.showErrorMessage(`停用失敗: ${error}`);
+            }
+        })
+    );
+
     // 開啟 SKILL.md 檔案
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.skill.openFile', async (skillId: string) => {
+        vscode.commands.registerCommand('ccm.skill.openFile', async (skillIdOrItem: string | { id?: string }) => {
             const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
             if (!workspaceFolder) {
+                vscode.window.showWarningMessage('請先開啟工作區');
+                return;
+            }
+
+            // 處理不同的輸入類型：可能是字串 (從 command.arguments) 或 TreeItem 物件 (從 context menu)
+            let skillId: string | undefined;
+            if (typeof skillIdOrItem === 'string') {
+                skillId = skillIdOrItem;
+            } else if (skillIdOrItem && typeof skillIdOrItem === 'object' && skillIdOrItem.id) {
+                skillId = skillIdOrItem.id;
+            }
+
+            // 驗證 skillId
+            if (!skillId || skillId.trim() === '') {
+                vscode.window.showWarningMessage('無效的 Skill ID');
                 return;
             }
 
@@ -226,6 +360,24 @@ export function registerCommands(
                 'SKILL.md'
             );
 
+            // 檢查檔案是否存在
+            const fsModule = await import('fs');
+            if (!fsModule.existsSync(skillFilePath)) {
+                // 嘗試從 Bank 找
+                const bankPath = path.join(workspaceFolder.uri.fsPath, '.ccm/skill-bank', skillId, 'SKILL.md');
+                if (fsModule.existsSync(bankPath)) {
+                    try {
+                        const doc = await vscode.workspace.openTextDocument(bankPath);
+                        await vscode.window.showTextDocument(doc);
+                        return;
+                    } catch (error) {
+                        // 繼續往下執行錯誤處理
+                    }
+                }
+                vscode.window.showWarningMessage(`找不到 Skill: ${skillId}`);
+                return;
+            }
+
             try {
                 const doc = await vscode.workspace.openTextDocument(skillFilePath);
                 await vscode.window.showTextDocument(doc);
@@ -235,19 +387,116 @@ export function registerCommands(
         })
     );
 
-    // 新增 Capability/Workflow
+    // 新增 Capability/Workflow (使用獨立 Panel)
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.capability.create', () => {
-            capabilityBuilderProvider.showNewCapabilityForm();
-            vscode.commands.executeCommand('ccm.capabilityBuilder.focus');
+        vscode.commands.registerCommand('ccm.capability.create', async () => {
+            await CapabilityBuilderPanel.createOrShow(
+                context.extensionUri,
+                capabilityService,
+                skillService
+            );
+            CapabilityBuilderPanel.currentPanel?.showNewCapabilityForm();
         })
     );
 
-    // 編輯 Capability/Workflow
+    // 編輯 Capability/Workflow (直接開啟 Prompt File)
     context.subscriptions.push(
-        vscode.commands.registerCommand('ccm.capability.edit', async (capabilityId: string) => {
-            await capabilityBuilderProvider.showCapability(capabilityId);
-            vscode.commands.executeCommand('ccm.capabilityBuilder.focus');
+        vscode.commands.registerCommand('ccm.capability.edit', async (item?: any) => {
+            const capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            if (!capabilityId) {
+                vscode.window.showWarningMessage('請選擇要編輯的 Capability');
+                return;
+            }
+            // 直接開啟 Prompt File 進行編輯
+            vscode.commands.executeCommand('ccm.capability.openFile', capabilityId);
+        })
+    );
+
+    // 使用視覺化編輯器 (獨立 Panel)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.visualEdit', async (item?: any) => {
+            const capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            if (!capabilityId) {
+                vscode.window.showWarningMessage('請選擇要編輯的 Capability');
+                return;
+            }
+            await CapabilityBuilderPanel.createOrShow(
+                context.extensionUri,
+                capabilityService,
+                skillService,
+                capabilityId
+            );
+        })
+    );
+
+    // 刪除 Capability
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.delete', async (item?: any) => {
+            const capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            if (!capabilityId) {
+                vscode.window.showWarningMessage('請選擇要刪除的 Capability');
+                return;
+            }
+            const confirm = await vscode.window.showWarningMessage(
+                `確定要刪除 Capability "${capabilityId}" 嗎？`,
+                { modal: true },
+                '刪除'
+            );
+            
+            if (confirm === '刪除') {
+                try {
+                    await capabilityService.deleteCapability(capabilityId);
+                    vscode.window.showInformationMessage(`Capability "${capabilityId}" 已刪除`);
+                    capabilityTreeProvider.refresh();
+                } catch (error) {
+                    vscode.window.showErrorMessage(`刪除失敗: ${error}`);
+                }
+            }
+        })
+    );
+
+    // 複製 Capability
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ccm.capability.duplicate', async (item?: any) => {
+            const capabilityId = typeof item === 'string' ? item : item?.capability?.id;
+            if (!capabilityId) {
+                vscode.window.showWarningMessage('請選擇要複製的 Capability');
+                return;
+            }
+            try {
+                const capability = await capabilityService.getCapability(capabilityId);
+                if (!capability) {
+                    throw new Error(`找不到 Capability "${capabilityId}"`);
+                }
+                
+                const newId = await vscode.window.showInputBox({
+                    prompt: '輸入新 Capability 的 ID',
+                    value: `${capabilityId}-copy`,
+                    validateInput: (value: string) => {
+                        if (!value || !value.trim()) return 'ID 不能為空';
+                        if (!/^[a-z0-9-]+$/.test(value)) return 'ID 只能包含小寫字母、數字和連字號';
+                        return null;
+                    }
+                });
+                
+                if (!newId) return;
+                
+                const newCapability = {
+                    ...capability,
+                    id: newId,
+                    name: `${capability.name} (複製)`,
+                    filePath: undefined
+                };
+                
+                await capabilityService.createCapability(newCapability);
+                vscode.window.showInformationMessage(`已複製為 "${newId}"`);
+                capabilityTreeProvider.refresh();
+                
+                await capabilityBuilderProvider.showCapability(newId);
+                vscode.commands.executeCommand('ccm.capabilityBuilder.focus');
+            } catch (error) {
+                vscode.window.showErrorMessage(`複製失敗: ${error}`);
+            }
         })
     );
 

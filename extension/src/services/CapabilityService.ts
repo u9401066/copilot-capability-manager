@@ -7,7 +7,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs/promises';
-// @ts-ignore
 import * as yaml from 'yaml';
 import { Capability, CapabilityStep, PromptFrontmatter } from '../types';
 import { SkillService } from './SkillService';
@@ -93,16 +92,21 @@ export class CapabilityService {
         const content = await fs.readFile(filePath, 'utf-8');
         const data = yaml.parse(content);
         
+        // 過濾出有 skill_id 的節點 (排除 control.start, control.end 等)
+        const skillNodes = (data.nodes || []).filter((node: any) => 
+            node.skill_id || (node.type === 'skill')
+        );
+        
         return {
             id: id,
             name: data.name || id,
             description: data.description || '',
-            steps: (data.nodes || []).map((node: any, index: number) => ({
+            steps: skillNodes.map((node: any, index: number) => ({
                 id: node.id,
                 order: index + 1,
                 skillId: node.skill_id || node.id,
                 title: node.id,
-                type: node.type === 'skill' ? 'skill' : 'branch' // 簡化對應
+                type: node.type === 'skill' ? 'skill' : 'branch'
             })),
             filePath: filePath
         };
@@ -243,6 +247,13 @@ export class CapabilityService {
      * 刪除 Capability
      */
     async deleteCapability(id: string): Promise<void> {
+        // 1. 刪除 YAML 目錄
+        const yamlDir = path.join(this.capabilitiesDir, id);
+        if (await this.fileExists(yamlDir)) {
+            await fs.rm(yamlDir, { recursive: true, force: true });
+        }
+
+        // 2. 刪除 Prompt File
         const filePath = path.join(this.promptsDir, `cp.${id}.prompt.md`);
         if (await this.fileExists(filePath)) {
             await fs.unlink(filePath);
@@ -253,27 +264,32 @@ export class CapabilityService {
      * 生成 Prompt File 內容
      */
     async generatePromptContent(capability: Capability): Promise<string> {
-        const emoji = capability.emoji || '🔗';
+        const emoji = capability.emoji || '�';
         let content = `---
-description: "${emoji} ${capability.name} - ${capability.description}"
+description: "${emoji} ${capability.name} - ${capability.description || ''}"
 ---
 
 # ${capability.name}
 
-請依序執行以下步驟，完成後打勾 ✅：
-
 `;
+        // 前置說明
+        if (capability.description) {
+            content += `> ${capability.description}\n\n`;
+        }
+
+        content += `請依序執行以下步驟：\n\n`;
 
         for (const step of capability.steps) {
             const skill = await this.skillService.getSkill(step.skillId);
             const stepTitle = step.title || skill?.name || step.skillId;
             
-            content += `## Step ${step.order}: ${stepTitle} \`${step.skillId}\`
+            content += `## 🔧 Step ${step.order}: ${stepTitle} \`${step.skillId}\`
 
 📖 技能參考: \`.claude/skills/${step.skillId}/SKILL.md\`
 
 `;
             
+            // 任務清單
             if (step.tasks && step.tasks.length > 0) {
                 content += `**任務：**\n`;
                 for (const task of step.tasks) {
@@ -282,8 +298,18 @@ description: "${emoji} ${capability.name} - ${capability.description}"
                 content += '\n';
             }
             
+            // 預期輸出
             if (step.output) {
                 content += `**輸出：** ${step.output}\n\n`;
+            }
+
+            // 完成條件
+            if (step.completionCriteria && step.completionCriteria.length > 0) {
+                content += `**✅ 完成條件：**\n`;
+                for (const criteria of step.completionCriteria) {
+                    content += `- [ ] ${criteria}\n`;
+                }
+                content += '\n';
             }
             
             content += `---\n\n`;

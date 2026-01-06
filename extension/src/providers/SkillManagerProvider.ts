@@ -317,7 +317,7 @@ export class SkillManagerProvider implements vscode.WebviewViewProvider {
     <div id="app">
         <div id="empty-state" class="empty-state">
             <p>選擇一個 Skill 以編輯<br>或點擊「新增」建立新的 Skill</p>
-            <button class="btn-primary" onclick="showNewForm()">+ 新增 Skill</button>
+            <button class="btn-primary" id="btn-new-skill">+ 新增 Skill</button>
         </div>
         
         <div id="skill-form" style="display: none;">
@@ -359,7 +359,7 @@ export class SkillManagerProvider implements vscode.WebviewViewProvider {
             
             <div class="form-group">
                 <label>可用 MCP Tools</label>
-                <button class="btn-secondary" type="button" onclick="showMcpTools()" style="width: auto; margin-bottom: 8px;">
+                <button class="btn-secondary" type="button" id="btn-show-mcp" style="width: auto; margin-bottom: 8px;">
                     🔧 顯示推薦的 MCP Tools
                 </button>
                 <div id="mcp-tools-container" style="display: none;">
@@ -374,9 +374,9 @@ export class SkillManagerProvider implements vscode.WebviewViewProvider {
             </div>
             
             <div class="button-group">
-                <button class="btn-primary" onclick="saveSkill()">儲存</button>
-                <button class="btn-secondary" onclick="cancel()">取消</button>
-                <button class="btn-danger" id="btn-delete" onclick="deleteSkill()" style="display: none;">刪除</button>
+                <button class="btn-primary" id="btn-save">儲存</button>
+                <button class="btn-secondary" id="btn-cancel">取消</button>
+                <button class="btn-danger" id="btn-delete" style="display: none;">刪除</button>
             </div>
         </div>
     </div>
@@ -522,14 +522,24 @@ export class SkillManagerProvider implements vscode.WebviewViewProvider {
                 html += tools.map(t => createToolItem(t, false)).join('');
             }
             allContainer.innerHTML = html;
+            
+            // 為動態生成的 MCP Tool items 綁定事件
+            container.querySelectorAll('.mcp-tool-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    // 從 data-tool 屬性取得原始 tool name
+                    const toolName = this.getAttribute('data-tool');
+                    insertTool(toolName);
+                });
+            });
         }
         
         function createToolItem(tool, isRecommended) {
             const badge = isRecommended ? '<span class="recommended-badge">推薦</span>' : '';
-            return '<div class="mcp-tool-item" onclick="insertTool(\\'' + tool.name + '\\')">' +
-                '<span class="mcp-tool-name">' + tool.name.replace('mcp_', '').replace(/_/g, '.') + '</span>' +
+            const displayName = tool.name.replace('mcp_', '').replace(/_/g, '.');
+            return '<div class="mcp-tool-item" data-tool="' + tool.name + '" title="' + tool.name + '">' +
+                '<span class="mcp-tool-name">' + displayName + '</span>' +
                 badge +
-                '<span class="mcp-tool-desc">' + (tool.description || '') + '</span>' +
+                '<span class="mcp-tool-desc">' + (tool.description || '').substring(0, 50) + '</span>' +
                 '</div>';
         }
         
@@ -545,6 +555,30 @@ export class SkillManagerProvider implements vscode.WebviewViewProvider {
             const newText = text.slice(0, cursorPos) + '\\n\\n' + toolRef + '\\n\\n' + text.slice(cursorPos);
             promptArea.value = newText;
             promptArea.focus();
+        }
+        
+        // 確保 DOM 載入完成後才綁定事件
+        function initializeButtons() {
+            const btnSave = document.getElementById('btn-save');
+            const btnCancel = document.getElementById('btn-cancel');
+            const btnDelete = document.getElementById('btn-delete');
+            const btnShowMcp = document.getElementById('btn-show-mcp');
+            const btnNewSkill = document.getElementById('btn-new-skill');
+            
+            if (btnSave) btnSave.addEventListener('click', saveSkill);
+            if (btnCancel) btnCancel.addEventListener('click', cancel);
+            if (btnDelete) btnDelete.addEventListener('click', deleteSkill);
+            if (btnShowMcp) btnShowMcp.addEventListener('click', showMcpTools);
+            if (btnNewSkill) btnNewSkill.addEventListener('click', showNewForm);
+            
+            console.log('[SkillManager] Buttons initialized:', { btnSave: !!btnSave, btnCancel: !!btnCancel, btnNewSkill: !!btnNewSkill });
+        }
+        
+        // 等待 DOM 載入完成
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeButtons);
+        } else {
+            initializeButtons();
         }
     </script>
 </body>

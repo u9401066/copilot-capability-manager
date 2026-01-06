@@ -15,10 +15,11 @@
   - [x] `SkillBankService`: 備份、同步、Registry 管理
   - [x] `ProfileManager`: Profile 定義與切換邏輯
   - [x] `SkillSyncEngine`: 高階同步 API 與事件系統
-- [ ] **VS Code Extension UI**
-  - [ ] **Skill TreeView**: 顯示活躍與可用 Skills (Bank)
-  - [ ] **Profile Switcher**: 一鍵切換工作情境
-  - [ ] **Sync Status**: 顯示同步進度與錯誤
+- [x] **VS Code Extension UI**
+  - [x] **Skill TreeView**: 顯示活躍與可用 Skills (Bank)
+  - [x] **Skill Editor**: 可視化編輯 SKILL.md 與 MCP Tools 整合
+  - [x] **Capability Builder**: 視覺化流程編輯器
+  - [x] **Skill Sync Flow**: 實作 Bank <-> Active 啟用機制
 - [ ] **Prompt Compiler (MVP)**
   - [ ] 解析 `graph.yaml` 並生成 `AGENTS.md`
   - [ ] 整合 Skill Bank 自動同步所需 Skills

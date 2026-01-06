@@ -3,7 +3,7 @@
   "displayName": "Copilot Capability Manager",
   "description": "🚧 [開發中] 視覺化管理 AI Skills 並組合成自動化工作流程",
   "preview": true,
-  "version": "0.1.0",
+  "version": "0.1.14",
   "publisher": "u9401066",
   "license": "Apache-2.0",
   "repository": {
@@ -106,6 +106,18 @@
         "category": "Capability Manager"
       },
       {
+        "command": "ccm.skill.activate",
+        "title": "啟用 Skill",
+        "icon": "$(play)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.skill.deactivate",
+        "title": "停用 Skill",
+        "icon": "$(debug-pause)",
+        "category": "Capability Manager"
+      },
+      {
         "command": "ccm.skill.refresh",
         "title": "重新整理 Skills",
         "icon": "$(refresh)",
@@ -137,14 +149,38 @@
       },
       {
         "command": "ccm.capability.edit",
-        "title": "編輯 Capability",
+        "title": "編輯 Prompt File",
+        "icon": "$(go-to-file)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.capability.visualEdit",
+        "title": "視覺化編輯器",
         "icon": "$(edit)",
         "category": "Capability Manager"
       },
       {
+        "command": "ccm.capability.openFile",
+        "title": "開啟 Prompt File",
+        "icon": "$(file)",
+        "category": "Capability Manager"
+      },
+      {
         "command": "ccm.capability.run",
-        "title": "執行 Capability",
-        "icon": "$(play)",
+        "title": "複製執行指令",
+        "icon": "$(copy)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.capability.delete",
+        "title": "刪除 Capability",
+        "icon": "$(trash)",
+        "category": "Capability Manager"
+      },
+      {
+        "command": "ccm.capability.duplicate",
+        "title": "複製 Capability",
+        "icon": "$(files)",
         "category": "Capability Manager"
       },
       {
@@ -184,7 +220,7 @@
         },
         {
           "command": "ccm.skill.create",
-          "when": "view == ccm.skillBank",
+          "when": "view == ccm.skillBank || view == ccm.activeSkills",
           "group": "navigation"
         },
         {
@@ -200,18 +236,23 @@
       ],
       "view/item/context": [
         {
-          "command": "ccm.skill.edit",
+          "command": "ccm.skill.activate",
           "when": "view == ccm.skillBank && viewItem == skill",
+          "group": "inline"
+        },
+        {
+          "command": "ccm.skill.deactivate",
+          "when": "view == ccm.activeSkills && viewItem == skill",
           "group": "inline"
         },
         {
           "command": "ccm.skill.delete",
-          "when": "view == ccm.skillBank && viewItem == skill",
+          "when": "(view == ccm.skillBank || view == ccm.activeSkills) && viewItem == skill",
           "group": "inline"
         },
         {
           "command": "ccm.skill.duplicate",
-          "when": "view == ccm.skillBank && viewItem == skill"
+          "when": "(view == ccm.skillBank || view == ccm.activeSkills) && viewItem == skill"
         },
         {
           "command": "ccm.skill.openFile",
@@ -223,14 +264,22 @@
           "group": "inline"
         },
         {
+          "command": "ccm.capability.delete",
+          "when": "view == ccm.capabilityExplorer && viewItem == capability",
+          "group": "inline"
+        },
+        {
+          "command": "ccm.capability.duplicate",
+          "when": "view == ccm.capabilityExplorer && viewItem == capability"
+        },
+        {
           "command": "ccm.capability.run",
           "when": "view == ccm.capabilityExplorer && viewItem == capability",
           "group": "inline"
         },
         {
-          "command": "ccm.capability.completeStep",
-          "when": "view == ccm.capabilityExplorer",
-          "group": "navigation"
+          "command": "ccm.capability.visualEdit",
+          "when": "view == ccm.capabilityExplorer && viewItem == capability"
         }
       ]
     },
@@ -261,7 +310,8 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js",
+    "test": "node ./dist/test/runTest.js",
+    "test:unit": "node ./dist/test/unit.test.js",
     "package": "vsce package",
     "build:webview": "cd webview-ui && npm run build"
   },

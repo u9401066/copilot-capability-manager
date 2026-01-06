@@ -133,6 +133,39 @@ export class SkillService {
     }
 
     /**
+     * 啟用 Skill (從 Bank 複製到 Active)
+     */
+    async activateSkill(id: string): Promise<void> {
+        const bankDir = path.join(this.bankDir, id);
+        const activeDir = path.join(this.skillsDir, id);
+        
+        // 確認 Bank 有此 Skill
+        if (!await this.fileExists(bankDir)) {
+            throw new Error(`Skill "${id}" 不存在於 Bank`);
+        }
+        
+        // 如果已經在 Active，跳過
+        if (await this.fileExists(activeDir)) {
+            console.log(`Skill "${id}" 已經啟用`);
+            return;
+        }
+        
+        // 複製整個目錄
+        await this.copyDirectory(bankDir, activeDir);
+    }
+
+    /**
+     * 停用 Skill (從 Active 移除，保留 Bank)
+     */
+    async deactivateSkill(id: string): Promise<void> {
+        const activeDir = path.join(this.skillsDir, id);
+        
+        if (await this.fileExists(activeDir)) {
+            await fs.rm(activeDir, { recursive: true, force: true });
+        }
+    }
+
+    /**
      * 刪除 Skill
      */
     async deleteSkill(id: string): Promise<void> {
@@ -145,6 +178,25 @@ export class SkillService {
         
         if (await this.fileExists(activeDir)) {
             await fs.rm(activeDir, { recursive: true, force: true });
+        }
+    }
+
+    /**
+     * 複製目錄
+     */
+    private async copyDirectory(src: string, dest: string): Promise<void> {
+        await fs.mkdir(dest, { recursive: true });
+        const entries = await fs.readdir(src, { withFileTypes: true });
+        
+        for (const entry of entries) {
+            const srcPath = path.join(src, entry.name);
+            const destPath = path.join(dest, entry.name);
+            
+            if (entry.isDirectory()) {
+                await this.copyDirectory(srcPath, destPath);
+            } else {
+                await fs.copyFile(srcPath, destPath);
+            }
         }
     }
 

@@ -11,18 +11,20 @@
 
 ## Current Goals
 
-- ## 2025-01-05 DDD 重構完成階段
+- ## 2026-01-06 擴充套件穩定性與功能強化 (v0.1.14)
 - ### 已完成
+- - ✅ 修復 Webview CSP 限制問題 (移除所有 onclick)
+- - ✅ 解決視覺化編輯器載入卡住問題
+- - ✅ 實作 Skill 啟用 (Activate) / 停用 (Deactivate) 流程
+- - ✅ 修正 MCP Tools 互動邏輯與命令參數型別相容性
 - - ✅ DDD 四層架構 (Domain/Application/Infrastructure/Runtime)
 - - ✅ Pytest 9/9 測試通過
 - - ✅ TypeScript Extension 編譯成功
-- - ✅ MCP Server import 路徑修復 (標記 TODO 待重構)
-- - ✅ README.md Markdown lint 修復
-- - ✅ 文件更新 (TESTING-GUIDE.md)
+- - ✅ 文件更新 (CHANGELOG.md, progress.md)
 - ### 待辦
 - - MCP Server `_execute_capability` 需要 DDD 重構
-- - VS Code Extension UI 需要 F5 手動測試
 - - Tool 參數設定 UI
+- - 整合 E2E 測試驗證 Extension UI
 
 ## 📝 進行中的變更
 

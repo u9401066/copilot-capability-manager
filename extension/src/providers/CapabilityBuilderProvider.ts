@@ -370,7 +370,7 @@ export class CapabilityBuilderProvider implements vscode.WebviewViewProvider {
     <div id="app">
         <div id="empty-state" class="empty-state">
             <p>選擇一個 Workflow 以編輯<br>或點擊「新增」建立新的 Workflow</p>
-            <button class="btn-primary" onclick="showNewForm()">+ 新增 Workflow</button>
+            <button class="btn-primary" id="btn-new-workflow">+ 新增 Workflow</button>
         </div>
         
         <div id="capability-form" style="display: none;">
@@ -394,12 +394,12 @@ export class CapabilityBuilderProvider implements vscode.WebviewViewProvider {
             
             <div class="section-title">執行步驟</div>
             <div id="steps-container"></div>
-            <button class="add-step-btn" onclick="addStep()">+ 新增步驟</button>
+            <button class="add-step-btn" id="btn-add-step">+ 新增步驟</button>
             
             <div class="button-group">
-                <button class="btn-primary" onclick="saveCapability()">儲存</button>
-                <button class="btn-secondary" onclick="cancel()">取消</button>
-                <button class="btn-danger" id="btn-delete" onclick="deleteCapability()" style="display: none;">刪除</button>
+                <button class="btn-primary" id="btn-save">儲存</button>
+                <button class="btn-secondary" id="btn-cancel">取消</button>
+                <button class="btn-danger" id="btn-delete" style="display: none;">刪除</button>
             </div>
         </div>
     </div>
@@ -514,24 +514,24 @@ export class CapabilityBuilderProvider implements vscode.WebviewViewProvider {
                     <div class="step-header">
                         <span class="step-number">步驟 \${index + 1} \${typeBadge}</span>
                         <div class="step-actions">
-                            <button class="btn-small btn-secondary" onclick="moveStep(\${index}, -1)" \${index === 0 ? 'disabled' : ''}>↑</button>
-                            <button class="btn-small btn-secondary" onclick="moveStep(\${index}, 1)" \${index === steps.length - 1 ? 'disabled' : ''}>↓</button>
-                            <button class="btn-small btn-danger" onclick="removeStep(\${index})">✕</button>
+                            <button class="btn-small btn-secondary btn-move-up" data-index="\${index}" \${index === 0 ? 'disabled' : ''}>↑</button>
+                            <button class="btn-small btn-secondary btn-move-down" data-index="\${index}" \${index === steps.length - 1 ? 'disabled' : ''}>↓</button>
+                            <button class="btn-small btn-danger btn-remove" data-index="\${index}">✕</button>
                         </div>
                     </div>
                     <div class="step-content">
-                        <select onchange="updateStep(\${index}, 'type', this.value); renderSteps();">
+                        <select class="select-type" data-index="\${index}">
                             <option value="skill" \${stepType === 'skill' ? 'selected' : ''}>🎯 一般 Skill</option>
                             <option value="loop" \${stepType === 'loop' ? 'selected' : ''}>🔄 迴圈</option>
                             <option value="branch" \${stepType === 'branch' ? 'selected' : ''}>🔀 分支</option>
                             <option value="parallel" \${stepType === 'parallel' ? 'selected' : ''}>⚡ 並行</option>
                         </select>
-                        <input type="text" value="\${step.name || ''}" placeholder="步驟名稱" onchange="updateStep(\${index}, 'name', this.value)">
-                        <select onchange="updateStep(\${index}, 'skillId', this.value)">
+                        <input type="text" class="input-name" data-index="\${index}" value="\${step.name || ''}" placeholder="步驟名稱">
+                        <select class="select-skill" data-index="\${index}">
                             <option value="">-- 選擇 Skill --</option>
                             \${availableSkills.map(s => \`<option value="\${s.id}" \${step.skillId === s.id ? 'selected' : ''}>\${s.name}</option>\`).join('')}
                         </select>
-                        <input type="text" value="\${step.description || ''}" placeholder="步驟說明（選填）" onchange="updateStep(\${index}, 'description', this.value)">
+                        <input type="text" class="input-description" data-index="\${index}" value="\${step.description || ''}" placeholder="步驟說明（選填）">
                         \${loopConfig}
                         \${branchConfig}
                         <div id="validation-\${index}"></div>
@@ -672,6 +672,57 @@ export class CapabilityBuilderProvider implements vscode.WebviewViewProvider {
         function cancel() {
             document.getElementById('empty-state').style.display = 'block';
             document.getElementById('capability-form').style.display = 'none';
+        }
+        
+        // 綁定靜態按鈕事件
+        function initializeButtons() {
+            const btnNewWorkflow = document.getElementById('btn-new-workflow');
+            const btnAddStep = document.getElementById('btn-add-step');
+            const btnSave = document.getElementById('btn-save');
+            const btnCancel = document.getElementById('btn-cancel');
+            const btnDelete = document.getElementById('btn-delete');
+            
+            if (btnNewWorkflow) btnNewWorkflow.addEventListener('click', showNewForm);
+            if (btnAddStep) btnAddStep.addEventListener('click', addStep);
+            if (btnSave) btnSave.addEventListener('click', saveCapability);
+            if (btnCancel) btnCancel.addEventListener('click', cancel);
+            if (btnDelete) btnDelete.addEventListener('click', deleteCapability);
+            
+            // 事件委派處理動態生成的 step 按鈕
+            const stepsContainer = document.getElementById('steps-container');
+            if (stepsContainer) {
+                stepsContainer.addEventListener('click', function(e) {
+                    const target = e.target;
+                    const index = parseInt(target.dataset.index);
+                    if (target.classList.contains('btn-move-up')) moveStep(index, -1);
+                    else if (target.classList.contains('btn-move-down')) moveStep(index, 1);
+                    else if (target.classList.contains('btn-remove')) removeStep(index);
+                });
+                
+                stepsContainer.addEventListener('change', function(e) {
+                    const target = e.target;
+                    const index = parseInt(target.dataset.index);
+                    if (target.classList.contains('select-type')) {
+                        updateStep(index, 'type', target.value);
+                        renderSteps();
+                    } else if (target.classList.contains('input-name')) {
+                        updateStep(index, 'name', target.value);
+                    } else if (target.classList.contains('select-skill')) {
+                        updateStep(index, 'skillId', target.value);
+                    } else if (target.classList.contains('input-description')) {
+                        updateStep(index, 'description', target.value);
+                    }
+                });
+            }
+            
+            console.log('[CapabilityBuilder] Buttons initialized');
+        }
+        
+        // 等待 DOM 載入完成
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeButtons);
+        } else {
+            initializeButtons();
         }
         
         // 初始請求
