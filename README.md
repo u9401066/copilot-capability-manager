@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
-[![Status](https://img.shields.io/badge/Status-🚧_Under_Construction-yellow.svg)]()
+[![Status](https://img.shields.io/badge/Status-🚧_Under_Construction-yellow.svg)](https://github.com/u9401066/copilot-capability-manager)
 
 > ⚠️ **注意：此專案正在積極開發中，API 和功能可能會有重大變更。**
 
@@ -15,7 +15,7 @@
 
 本專案實現了 **Neuro-Symbolic AI** 模式，結合符號系統的可解釋性與神經網路的靈活性：
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────┐
 │  🔷 SYMBOLIC LAYER (符號層)                                    │
 │     Capability Graph, Contracts, Branch Logic                  │
@@ -34,7 +34,7 @@
 ### 為什麼是 Neuro-Symbolic？
 
 | 特性 | 純 Neural | 純 Symbolic | **Neuro-Symbolic** |
-|------|----------|-------------|-------------------|
+| ------ | ---------- | ------------- | ------------------- |
 | 靈活性 | ✅ 高 | ❌ 低 | ✅ 高 |
 | 可解釋性 | ❌ 黑箱 | ✅ 透明 | ✅ 透明 |
 | 可靠性 | ⚠️ 不穩定 | ✅ 穩定 | ✅ 穩定 |
@@ -51,7 +51,7 @@
 
 ## 🏗️ 核心概念
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  Tool (工具)                                                │
 │  ├─ 最小單位，單一 API 調用                                  │
@@ -159,7 +159,7 @@
 
 Copilot 有 context window 限制，長任務無法在單次對話完成。
 
-```
+```text
 memory-bank/checkpoints/
 └── literature-review-20251221.json
     {
@@ -207,7 +207,7 @@ memory-bank/checkpoints/
 
 ## 📁 專案結構
 
-```
+```text
 copilot-capability-manager/
 ├── src/                          # 🔧 VS Code 擴充套件原始碼
 │   ├── extension.ts              # 擴充套件入口
@@ -268,7 +268,7 @@ copilot-capability-manager/
 ## 🛠️ 技術棧
 
 | 層級 | 技術 |
-|------|------|
+| ------ | ------ |
 | **Python 核心** | DDD 架構, asyncio, dataclasses |
 | **MCP Server** | capability-engine (6 tools) |
 | **VS Code 擴充** | TypeScript, Extension API |
@@ -282,7 +282,7 @@ copilot-capability-manager/
 
 ### 1️⃣ MCP Server (推薦)
 
-```json
+```jsonc
 // mcp.json
 {
   "servers": {

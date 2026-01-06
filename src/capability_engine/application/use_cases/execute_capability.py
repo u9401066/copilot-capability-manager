@@ -26,7 +26,7 @@ class ExecuteCapabilityUseCase:
     """
     執行能力用例 (Orchestrator)
 
-    負責協調各個組件：
+    負責協調各個組件:
     1. 從 StateManager 獲取當前狀態
     2. 使用 AbstractNodeResolver 解析抽象節點
     3. 使用 PromptCompiler 生成 AGENTS.md
@@ -54,7 +54,7 @@ class ExecuteCapabilityUseCase:
         self.checkpoint_manager = checkpoint_manager
         self.agents_md_path = agents_md_path
 
-    def start_capability(self, capability_id: str, execution_id: str, inputs: dict[str, Any]):
+    def start_capability(self, capability_id: str, execution_id: str, inputs: dict[str, Any]) -> None:
         """
         啟動一個新的能力執行實例
         """
@@ -90,11 +90,11 @@ class ExecuteCapabilityUseCase:
         self.state_manager.save()
 
         # 5. 執行第一步
-        return self.run_step()
+        self.run_step()
 
     def run_step(self) -> str:
         """
-        執行當前步驟：編譯 Prompt 並更新 AGENTS.md
+        執行當前步驟:編譯 Prompt 並更新 AGENTS.md
         """
         # 1. 獲取能力圖
         capability_id = self.state_manager.state["capability_id"]
@@ -108,7 +108,7 @@ class ExecuteCapabilityUseCase:
         if not node:
             return f"Error: Node {current_node_id} not found"
 
-        # 3. 如果是抽象節點，進行解析
+        # 3. 如果是抽象節點,進行解析
         if node.type == NodeType.ABSTRACT:
             resolved_skill = self.abstract_resolver.resolve(node)
             if resolved_skill:
@@ -128,7 +128,7 @@ class ExecuteCapabilityUseCase:
 
     def complete_step(self, outputs: dict[str, Any]) -> bool:
         """
-        完成當前步驟，並跳轉到下一個節點
+        完成當前步驟,並跳轉到下一個節點
         """
         # 1. 更新變數 (Outputs)
         for k, v in outputs.items():
@@ -144,7 +144,7 @@ class ExecuteCapabilityUseCase:
         success = self.transition_engine.transition_to_next(graph)
 
         if not success:
-            # 沒有下一個節點，標記為完成
+            # 沒有下一個節點,標記為完成
             self.state_manager.state["status"] = ExecutionStatus.COMPLETED.value
             # 將最後一個節點也加入歷史紀錄
             if self.state_manager.current_node_id not in self.state_manager.state["history"]:
@@ -162,7 +162,7 @@ class ExecuteCapabilityUseCase:
         self.run_step()
         return True
 
-    def _update_checkpoint(self):
+    def _update_checkpoint(self) -> None:
         """更新 Checkpoint 檔案"""
         if not self.checkpoint_manager or "checkpoint_path" not in self.state_manager.state:
             return

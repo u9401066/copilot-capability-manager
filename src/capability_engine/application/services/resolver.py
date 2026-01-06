@@ -152,7 +152,7 @@ class GraphValidatorService:
         if not end_nodes:
             warnings.append("Graph has no explicit end node")
 
-        # 3. 檢查是否有環（排除迴圈節點）
+        # 3. 檢查是否有環(排除迴圈節點)
         if graph.has_cycle():
             warnings.append("Graph contains cycles (may be intentional for loops)")
 

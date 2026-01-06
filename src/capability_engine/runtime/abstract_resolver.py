@@ -11,7 +11,7 @@ class AbstractNodeResolver:
         self.skill_registry = skill_registry
 
     def resolve(self, node: GraphNode) -> Skill | None:
-        """解析抽象節點，找到最適合的 Skill"""
+        """解析抽象節點,找到最適合的 Skill"""
         if not node.is_abstract() or not node.contract:
             return None
 
@@ -26,14 +26,14 @@ class AbstractNodeResolver:
             ]
             logger.debug(f"After capability filtering: {[s.id for s in candidates]}")
 
-        # 2. 透過輸入/輸出契約過濾 (簡化版：檢查名稱是否存在)
-        # 在 MVP 階段，我們主要依賴標籤，契約作為輔助驗證
+        # 2. 透過輸入/輸出契約過濾 (簡化版:檢查名稱是否存在)
+        # 在 MVP 階段,我們主要依賴標籤,契約作為輔助驗證
 
         if not candidates:
             logger.warning(f"No skills found for abstract node {node.id}")
             return None
 
-        # 3. 優先級排序 (MVP 簡化：返回第一個)
+        # 3. 優先級排序 (MVP 簡化:返回第一個)
         # 未來可以根據 RCR 或用戶偏好排序
         selected = candidates[0]
         logger.info(f"Resolved abstract node {node.id} to skill {selected.id}")

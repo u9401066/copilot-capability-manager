@@ -11,10 +11,18 @@
 
 ## Current Goals
 
-- 準備 Git 提交與推送
-- 更新 README 文檔
-- 測試 VS Code Extension UI 整合
-- 驗證 AGENTS.md 動態注入機制
+- ## 2025-01-05 DDD 重構完成階段
+- ### 已完成
+- - ✅ DDD 四層架構 (Domain/Application/Infrastructure/Runtime)
+- - ✅ Pytest 9/9 測試通過
+- - ✅ TypeScript Extension 編譯成功
+- - ✅ MCP Server import 路徑修復 (標記 TODO 待重構)
+- - ✅ README.md Markdown lint 修復
+- - ✅ 文件更新 (TESTING-GUIDE.md)
+- ### 待辦
+- - MCP Server `_execute_capability` 需要 DDD 重構
+- - VS Code Extension UI 需要 F5 手動測試
+- - Tool 參數設定 UI
 
 ## 📝 進行中的變更
 

@@ -1,10 +1,10 @@
 """
 Skill Bank Service - 管理 Skills 的儲存與同步
 
-核心概念：
-- Skill Bank 是所有 Skills 的「總庫」，存放在 .ccm/skill-bank/
-- .claude/skills/ 是「活躍區」，Copilot 只從這裡載入
-- 根據當前 Capability 或 Profile，動態同步所需 Skills
+核心概念:
+- Skill Bank 是所有 Skills 的「總庫」,存放在 .ccm/skill-bank/
+- .claude/skills/ 是「活躍區」,Copilot 只從這裡載入
+- 根據當前 Capability 或 Profile,動態同步所需 Skills
 """
 
 import json
@@ -42,7 +42,7 @@ class SkillBankService:
     """
     Skill Bank 服務
 
-    職責：
+    職責:
     1. 管理 Skills 總庫 (.ccm/skill-bank/)
     2. 同步 Skills 到活躍區 (.claude/skills/)
     3. 追蹤同步狀態
@@ -243,7 +243,7 @@ class SkillBankService:
 
     def reset_active(self, keep_core: list[str] | None = None) -> list[str]:
         """
-        清空活躍區，可選保留核心 Skills
+        清空活躍區,可選保留核心 Skills
 
         Args:
             keep_core: 要保留的核心 Skill IDs
@@ -291,7 +291,7 @@ class SkillBankService:
             meta = self._parse_skill_frontmatter(content)
             meta['id'] = skill_dir.name
 
-            # 如果有 contract.yaml，合併資訊
+            # 如果有 contract.yaml,合併資訊
             contract_file = skill_dir / "contract.yaml"
             if contract_file.exists():
                 with open(contract_file, encoding='utf-8') as f:

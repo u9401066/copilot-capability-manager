@@ -26,7 +26,7 @@ class TransitionEngine:
         # 2. 處理迴圈結束節點 (LOOP_END)
         if node.type == NodeType.LOOP_END:
             # 這裡需要邏輯判斷是回到 LOOP_START 還是繼續往下
-            # 簡化版：檢查變數或次數
+            # 簡化版:檢查變數或次數
             pass
 
         # 3. 處理一般順序邊 (SEQUENCE)
@@ -34,11 +34,11 @@ class TransitionEngine:
         if not edges:
             return None
 
-        # 如果只有一條邊，直接走
+        # 如果只有一條邊,直接走
         if len(edges) == 1:
             return edges[0].target
 
-        # 如果有多條邊，尋找符合條件的
+        # 如果有多條邊,尋找符合條件的
         for edge in edges:
             if edge.type == EdgeType.CONDITIONAL and edge.label:
                 if self._evaluate_expression(edge.label):
@@ -65,7 +65,7 @@ class TransitionEngine:
         safe_vars = self.state_manager.state["variables"].copy()
 
         try:
-            # 這裡使用 eval 是為了 MVP 快速實作，生產環境應使用更安全的解析器
+            # 這裡使用 eval 是為了 MVP 快速實作,生產環境應使用更安全的解析器
             # 限制 eval 的 globals 和 locals
             return eval(expression, {"__builtins__": {}}, safe_vars)
         except Exception as e:

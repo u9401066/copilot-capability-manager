@@ -1,0 +1,14 @@
+{
+  "capability": "abstract-capability",
+  "execution_id": "test-cli-1767633477",
+  "status": "in-progress",
+  "progress": {
+    "total": 3,
+    "completed": 1
+  },
+  "currentItem": "find_papers",
+  "completedItems": [
+    "start"
+  ],
+  "errors": []
+}

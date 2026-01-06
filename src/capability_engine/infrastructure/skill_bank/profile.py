@@ -1,7 +1,7 @@
 """
 Profile Manager - 管理 Skill Profiles
 
-Profile 是預先定義的 Skills 組合，方便快速切換不同工作情境。
+Profile 是預先定義的 Skills 組合,方便快速切換不同工作情境。
 """
 
 from dataclasses import dataclass, field
@@ -25,7 +25,7 @@ class ProfileManager:
     """
     Profile 管理器
 
-    職責：
+    職責:
     1. 管理預設和自訂 Profiles
     2. 解析 Profile 條件
     3. 追蹤當前活躍 Profile
@@ -69,7 +69,7 @@ class ProfileManager:
         'minimal': Profile(
             id='minimal',
             name='最小集',
-            description='核心 Skills，適合一般對話',
+            description='核心 Skills,適合一般對話',
             skills=['memory-updater'],
             tags=['core']
         ),

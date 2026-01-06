@@ -55,7 +55,7 @@ class CapabilityMCPServer:
         return [
             MCPTool(
                 name="execute_capability",
-                description="執行指定的能力圖，會自動解析抽象節點、處理分支和回退",
+                description="執行指定的能力圖,會自動解析抽象節點、處理分支和回退",
                 input_schema={
                     "type": "object",
                     "properties": {
@@ -95,7 +95,7 @@ class CapabilityMCPServer:
                         },
                         "context": {
                             "type": "object",
-                            "description": "當前上下文（用於條件判斷）"
+                            "description": "當前上下文(用於條件判斷)"
                         }
                     },
                     "required": ["contract"]
@@ -144,7 +144,7 @@ class CapabilityMCPServer:
             ),
             MCPTool(
                 name="get_capability_status",
-                description="取得能力執行狀態（用於長時間執行的能力）",
+                description="取得能力執行狀態(用於長時間執行的能力)",
                 input_schema={
                     "type": "object",
                     "properties": {
@@ -194,27 +194,20 @@ class CapabilityMCPServer:
             return {"error": str(e)}
 
     async def _execute_capability(self, args: dict[str, Any]) -> dict[str, Any]:
-        """執行能力"""
-        from ..application.use_cases import ExecuteCapabilityUseCase
-
-        capability_id = args["capability_id"]
-        inputs = args.get("inputs", {})
-        options = args.get("options", {})
-
-        # 載入能力圖
-        graph = await self._load_capability_graph(capability_id)
-        if not graph:
-            return {"error": f"Capability not found: {capability_id}"}
-
-        # 建立用例並執行
-        use_case = ExecuteCapabilityUseCase()
-        result = await use_case.execute(graph, inputs, options)
-
-        return result
+        """執行能力
+        
+        TODO: 此方法需要更新以使用新的 DDD 架構
+        目前 ExecuteCapabilityUseCase 需要多個依賴注入
+        """
+        # 暫時返回錯誤，提示使用 CLI
+        return {
+            "error": "MCP execute_capability not yet implemented with new DDD architecture. "
+                     "Please use CLI: uv run python -m src.capability_engine.infrastructure.cli start <capability_id> <execution_id>"
+        }
 
     async def _resolve_abstract_node(self, args: dict[str, Any]) -> dict[str, Any]:
         """解析抽象節點"""
-        from ..application.services import NodeResolverService
+        from ...application.services import NodeResolverService
 
         contract = args["contract"]
         context = args.get("context", {})
@@ -229,8 +222,8 @@ class CapabilityMCPServer:
 
     async def _validate_graph(self, args: dict[str, Any]) -> dict[str, Any]:
         """驗證圖結構"""
-        from ..application.services import GraphValidatorService
-        from ..domain.entities import CapabilityGraph
+        from ...application.services import GraphValidatorService
+        from ...domain.entities import CapabilityGraph
 
         graph_data = args["graph"]
         graph = CapabilityGraph.from_dict(graph_data)
@@ -302,7 +295,7 @@ class CapabilityMCPServer:
 
         import yaml
 
-        from ..domain.entities import CapabilityGraph
+        from ...domain.entities import CapabilityGraph
 
         graph_path = Path(self.capabilities_dir) / capability_id / "graph.yaml"
 

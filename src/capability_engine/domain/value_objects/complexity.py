@@ -35,9 +35,9 @@ class ComplexityLevel(Enum):
 @dataclass(frozen=True)
 class ComplexityMetrics:
     """
-    複雜度指標（值物件 - 不可變）
+    複雜度指標(值物件 - 不可變)
 
-    計算公式：
+    計算公式:
     score = cyclomatic * 10 + iterations * 15 + interactions * 20
             + parallel * 5 + abstract * 25 + depth * 3
     """

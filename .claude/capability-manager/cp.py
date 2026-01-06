@@ -12,10 +12,10 @@ Capability Manager CLI - 能力管理器命令列工具
 """
 
 import sys
-import os
-import yaml
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
+import yaml
 
 # 專案根目錄
 PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -32,32 +32,32 @@ def load_workflow(workflow_name: str) -> dict:
     workflow_file = WORKFLOWS_DIR / f"{workflow_name}.yaml"
     if not workflow_file.exists():
         raise FileNotFoundError(f"找不到工作流程: {workflow_file}")
-    
-    with open(workflow_file, 'r', encoding='utf-8') as f:
+
+    with open(workflow_file, encoding='utf-8') as f:
         return yaml.safe_load(f)
 
 
 def generate_workflow_content(workflow: dict, topic: str = "") -> str:
     """生成工作流程內容"""
     wf = workflow.get('workflow', workflow)
-    
+
     content = f"""**狀態**: 🔄 執行中 - {wf['id']}
 
 **工作流程**: {wf['name']}
 **說明**: {wf['description']}
 **啟動時間**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 """
-    
+
     if topic:
         content += f"**主題/參數**: {topic}\n"
-    
+
     content += """
 ### 📋 執行步驟
 
-請依序執行以下步驟，完成後將 `[ ]` 改為 `[x]`：
+請依序執行以下步驟,完成後將 `[ ]` 改為 `[x]`:
 
 """
-    
+
     for step in wf['steps']:
         skill_path = f".claude/skills/{step['skill']}/SKILL.md"
         content += f"""- [ ] **Step {step['step']}: {step['name']}** (`{step['skill']}`)
@@ -65,16 +65,16 @@ def generate_workflow_content(workflow: dict, topic: str = "") -> str:
   - 📝 說明: {step['description']}
   
 """
-    
+
     content += """### 🎯 當前進度
 
-請開始執行 **Step 1**，完成後更新上方的 checkbox。
+請開始執行 **Step 1**,完成後更新上方的 checkbox。
 
 ### 📌 完成後
 
-所有步驟完成後，請執行: `python .claude/capability-manager/cp.py clear`
+所有步驟完成後,請執行: `python .claude/capability-manager/cp.py clear`
 """
-    
+
     return content
 
 
@@ -84,7 +84,7 @@ def generate_idle_content() -> str:
 
 ### 可用指令
 
-在終端機執行以下指令來啟動工作流程：
+在終端機執行以下指令來啟動工作流程:
 
 ```bash
 # 撰寫報告
@@ -103,30 +103,30 @@ python .claude/capability-manager/cp.py cleanup
 python .claude/capability-manager/cp.py list
 ```
 
-啟動後，請依照下方顯示的步驟依序執行各個 Skill。"""
+啟動後,請依照下方顯示的步驟依序執行各個 Skill。"""
 
 
 def update_agents_md(new_content: str) -> None:
     """更新 AGENTS.md 中的工作流程區塊"""
-    with open(AGENTS_MD, 'r', encoding='utf-8') as f:
+    with open(AGENTS_MD, encoding='utf-8') as f:
         content = f.read()
-    
+
     # 找到標記位置
     start_idx = content.find(WORKFLOW_START)
     end_idx = content.find(WORKFLOW_END)
-    
+
     if start_idx == -1 or end_idx == -1:
         print("❌ 錯誤: 找不到工作流程區塊標記")
         print(f"   請確認 AGENTS.md 中有 {WORKFLOW_START} 和 {WORKFLOW_END}")
         sys.exit(1)
-    
+
     # 替換內容
     new_agents = (
         content[:start_idx + len(WORKFLOW_START)] +
         "\n" + new_content + "\n" +
         content[end_idx:]
     )
-    
+
     with open(AGENTS_MD, 'w', encoding='utf-8') as f:
         f.write(new_agents)
 
@@ -137,12 +137,12 @@ def cmd_activate(workflow_name: str, topic: str = "") -> None:
         workflow = load_workflow(workflow_name)
         content = generate_workflow_content(workflow, topic)
         update_agents_md(content)
-        
+
         wf = workflow.get('workflow', workflow)
         print(f"✅ 已啟動工作流程: {wf['name']}")
-        print(f"📁 AGENTS.md 已更新")
-        print(f"\n請開啟 Copilot Chat，它會讀取 AGENTS.md 並依序執行步驟。")
-        
+        print("📁 AGENTS.md 已更新")
+        print("\n請開啟 Copilot Chat,它會讀取 AGENTS.md 並依序執行步驟。")
+
     except FileNotFoundError as e:
         print(f"❌ {e}")
         sys.exit(1)
@@ -152,19 +152,19 @@ def cmd_clear() -> None:
     """清除工作流程"""
     content = generate_idle_content()
     update_agents_md(content)
-    print("✅ 已清除工作流程，狀態回到待命中")
+    print("✅ 已清除工作流程,狀態回到待命中")
 
 
 def cmd_list() -> None:
     """列出所有可用工作流程"""
     print("📋 可用的工作流程:\n")
-    
+
     for yaml_file in WORKFLOWS_DIR.glob("*.yaml"):
         try:
-            with open(yaml_file, 'r', encoding='utf-8') as f:
+            with open(yaml_file, encoding='utf-8') as f:
                 wf = yaml.safe_load(f)
                 wf = wf.get('workflow', wf)
-                
+
             steps = " → ".join([s['name'] for s in wf['steps']])
             print(f"  {wf['id']}")
             print(f"    名稱: {wf['name']}")
@@ -192,9 +192,9 @@ def main():
     if len(sys.argv) < 2:
         cmd_help()
         sys.exit(0)
-    
+
     command = sys.argv[1].lower()
-    
+
     if command == "help" or command == "-h" or command == "--help":
         cmd_help()
     elif command == "clear":

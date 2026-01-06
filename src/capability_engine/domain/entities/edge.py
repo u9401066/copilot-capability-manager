@@ -14,7 +14,7 @@ from ..value_objects import EdgeType
 @dataclass
 class GraphEdge:
     """
-    圖邊（實體）
+    圖邊(實體)
 
     連接兩個節點的邊
     """

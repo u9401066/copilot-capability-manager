@@ -10,6 +10,8 @@ import { SkillTreeProvider, SkillManagerProvider, CapabilityBuilderProvider, Cap
 import { registerCommands } from './commands';
 
 export function activate(context: vscode.ExtensionContext): void {
+    const outputChannel = vscode.window.createOutputChannel('CCM Engine');
+    outputChannel.appendLine('[CCM] Extension activating...');
     console.log('Copilot Capability Manager is now active');
 
     const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
@@ -19,36 +21,42 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     const workspaceRoot = workspaceFolder.uri.fsPath;
+    outputChannel.appendLine(`[CCM] Workspace root: ${workspaceRoot}`);
 
-    // 初始化服務
-    const outputChannel = vscode.window.createOutputChannel('CCM Engine');
-    const bridge = new CapabilityEngineBridge(outputChannel, workspaceRoot);
-    const skillService = new SkillService(workspaceRoot);
-    const capabilityService = new CapabilityService(workspaceRoot, skillService);
+    try {
+        // 初始化服務
+        outputChannel.appendLine('[CCM] Initializing services...');
+        const bridge = new CapabilityEngineBridge(outputChannel, workspaceRoot);
+        const skillService = new SkillService(workspaceRoot);
+        const capabilityService = new CapabilityService(workspaceRoot, skillService);
+        outputChannel.appendLine('[CCM] Services initialized');
 
     // 初始化 Providers
-    const activeSkillTreeProvider = new SkillTreeProvider(skillService, 'active');
-    const bankSkillTreeProvider = new SkillTreeProvider(skillService, 'bank');
-    const capabilityTreeProvider = new CapabilityTreeProvider(capabilityService);
-    const skillManagerProvider = new SkillManagerProvider(context.extensionUri, skillService);
-    const capabilityBuilderProvider = new CapabilityBuilderProvider(
-        context.extensionUri,
-        capabilityService,
-        skillService
-    );
+        outputChannel.appendLine('[CCM] Initializing providers...');
+        const activeSkillTreeProvider = new SkillTreeProvider(skillService, 'active');
+        const bankSkillTreeProvider = new SkillTreeProvider(skillService, 'bank');
+        const capabilityTreeProvider = new CapabilityTreeProvider(capabilityService);
+        const skillManagerProvider = new SkillManagerProvider(context.extensionUri, skillService);
+        const capabilityBuilderProvider = new CapabilityBuilderProvider(
+            context.extensionUri,
+            capabilityService,
+            skillService
+        );
+        outputChannel.appendLine('[CCM] Providers initialized');
 
     // 註冊 TreeViews
-    context.subscriptions.push(
-        vscode.window.registerTreeDataProvider('ccm.activeSkills', activeSkillTreeProvider)
-    );
-    
-    context.subscriptions.push(
-        vscode.window.registerTreeDataProvider('ccm.skillBank', bankSkillTreeProvider)
-    );
-    
-    context.subscriptions.push(
-        vscode.window.registerTreeDataProvider('ccm.capabilityExplorer', capabilityTreeProvider)
-    );
+        outputChannel.appendLine('[CCM] Registering tree views...');
+        context.subscriptions.push(
+            vscode.window.registerTreeDataProvider('ccm.activeSkills', activeSkillTreeProvider)
+        );
+        
+        context.subscriptions.push(
+            vscode.window.registerTreeDataProvider('ccm.skillBank', bankSkillTreeProvider)
+        );
+        
+        context.subscriptions.push(
+            vscode.window.registerTreeDataProvider('ccm.capabilityExplorer', capabilityTreeProvider)
+        );
 
     // 註冊 WebviewViewProviders
     context.subscriptions.push(
@@ -113,7 +121,15 @@ export function activate(context: vscode.ExtensionContext): void {
         context.subscriptions.push(capWatcher);
     }
 
+    outputChannel.appendLine('[CCM] Extension activated successfully');
     vscode.window.showInformationMessage('Copilot Capability Manager 已啟動');
+    
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        outputChannel.appendLine(`[CCM] ERROR: ${errorMessage}`);
+        vscode.window.showErrorMessage(`CCM 啟動失敗: ${errorMessage}`);
+        console.error('CCM activation error:', error);
+    }
 }
 
 export function deactivate(): void {

@@ -1,20 +1,22 @@
-import os
-import sys
 import json
-from pathlib import Path
 import shutil
+import sys
+from pathlib import Path
 
 # Add src to path
 sys.path.append(str(Path(__file__).parent.parent))
 
-from src.capability_engine.registry.skill_registry import SkillRegistry
+from src.capability_engine.application.use_cases.execute_capability import (
+    ExecuteCapabilityUseCase,
+)
+from src.capability_engine.compiler.prompt_compiler import PromptCompiler
 from src.capability_engine.registry.capability_registry import CapabilityRegistry
+from src.capability_engine.registry.skill_registry import SkillRegistry
+from src.capability_engine.runtime.abstract_resolver import AbstractNodeResolver
+from src.capability_engine.runtime.checkpoint_manager import CheckpointManager
 from src.capability_engine.runtime.state_manager import StateManager
 from src.capability_engine.runtime.transition_engine import TransitionEngine
-from src.capability_engine.runtime.abstract_resolver import AbstractNodeResolver
-from src.capability_engine.compiler.prompt_compiler import PromptCompiler
-from src.capability_engine.runtime.checkpoint_manager import CheckpointManager
-from src.capability_engine.application.use_cases.execute_capability import ExecuteCapabilityUseCase
+
 
 def test_e2e_abstract_flow():
     # 1. Setup paths
@@ -24,7 +26,7 @@ def test_e2e_abstract_flow():
     state_file = base_dir / "temp_state.json"
     agents_md = base_dir / "TEST_AGENTS.md"
     checkpoint_dir = base_dir / "temp_checkpoints"
-    
+
     if state_file.exists():
         state_file.unlink()
     if agents_md.exists():
@@ -40,7 +42,7 @@ def test_e2e_abstract_flow():
     abstract_resolver = AbstractNodeResolver(skill_registry)
     prompt_compiler = PromptCompiler(skill_registry)
     checkpoint_manager = CheckpointManager(checkpoint_dir)
-    
+
     orchestrator = ExecuteCapabilityUseCase(
         skill_registry,
         capability_registry,
@@ -53,15 +55,15 @@ def test_e2e_abstract_flow():
     )
 
     print("\n--- Starting E2E Test: Abstract Flow with Checkpoints ---")
-    
+
     # 3. Start Capability
     execution_id = "exec-123"
     inputs = {"query": "remimazolam"}
     orchestrator.start_capability("abstract-capability", execution_id, inputs)
-    
+
     print(f"Current Node: {state_manager.current_node_id}")
     assert state_manager.current_node_id == "start"
-    
+
     # Check Checkpoint
     checkpoint_path = Path(state_manager.state["checkpoint_path"])
     assert checkpoint_path.exists()
@@ -72,10 +74,10 @@ def test_e2e_abstract_flow():
     # 4. Move to next step (Abstract Node)
     print("\n--- Completing Start Node ---")
     orchestrator.complete_step({})
-    
+
     print(f"Current Node: {state_manager.current_node_id}")
     assert state_manager.current_node_id == "find_papers"
-    
+
     # Check Checkpoint Update
     checkpoint_data = json.loads(checkpoint_path.read_text())
     assert checkpoint_data["currentItem"] == "find_papers"
@@ -84,10 +86,10 @@ def test_e2e_abstract_flow():
     # 5. Move to next step (End Node)
     print("\n--- Completing Abstract Node ---")
     orchestrator.complete_step({"pmids": ["123", "456"]})
-    
+
     print(f"Current Node: {state_manager.current_node_id}")
     assert state_manager.current_node_id == "end"
-    
+
     # Check Checkpoint Update
     checkpoint_data = json.loads(checkpoint_path.read_text())
     assert checkpoint_data["currentItem"] == "end"
@@ -97,7 +99,7 @@ def test_e2e_abstract_flow():
     print("\n--- Completing End Node ---")
     success = orchestrator.complete_step({})
     assert success is False
-    
+
     # Check Final Checkpoint
     checkpoint_data = json.loads(checkpoint_path.read_text())
     assert checkpoint_data["status"] == "completed"

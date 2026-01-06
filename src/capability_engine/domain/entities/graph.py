@@ -1,6 +1,6 @@
 """
 Domain - Entities - Capability Graph
-領域層 - 實體 - 能力圖（聚合根）
+領域層 - 實體 - 能力圖(聚合根)
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 @dataclass
 class CapabilityGraph:
     """
-    能力圖（聚合根）
+    能力圖(聚合根)
 
-    聚合根特性：
+    聚合根特性:
     - 統一訪問入口
     - 保護內部一致性
     - 定義聚合邊界
@@ -47,7 +47,7 @@ class CapabilityGraph:
         return self._nodes.get(node_id)
 
     def remove_node(self, node_id: str) -> None:
-        """移除節點（同時移除相關邊）"""
+        """移除節點(同時移除相關邊)"""
         if node_id not in self._nodes:
             return
         del self._nodes[node_id]
@@ -90,7 +90,7 @@ class CapabilityGraph:
     # === 拓撲操作 ===
 
     def find_start_nodes(self) -> list[GraphNode]:
-        """找到起始節點（入度為 0 或類型為 START）"""
+        """找到起始節點(入度為 0 或類型為 START)"""
         targets = {e.target for e in self._edges}
         return [
             node for node in self._nodes.values()
@@ -98,7 +98,7 @@ class CapabilityGraph:
         ]
 
     def find_end_nodes(self) -> list[GraphNode]:
-        """找到結束節點（出度為 0 或類型為 END）"""
+        """找到結束節點(出度為 0 或類型為 END)"""
         sources = {e.source for e in self._edges}
         return [
             node for node in self._nodes.values()

@@ -14,10 +14,10 @@ from ..value_objects import BranchCondition, Implementation, NodeContract, NodeT
 @dataclass
 class GraphNode:
     """
-    圖節點（實體）
+    圖節點(實體)
 
-    實體特性：
-    - 有唯一識別（id）
+    實體特性:
+    - 有唯一識別(id)
     - 可變狀態
     - 生命週期追蹤
     """
@@ -55,11 +55,11 @@ class GraphNode:
         return self.type.is_interaction()
 
     def is_executable(self) -> bool:
-        """是否可執行（skill 或 abstract）"""
+        """是否可執行(skill 或 abstract)"""
         return self.type in (NodeType.SKILL, NodeType.ABSTRACT)
 
     def get_available_implementations(self) -> list[Implementation]:
-        """取得可用的實現（按優先級排序）"""
+        """取得可用的實現(按優先級排序)"""
         return sorted(self.implementations, key=lambda x: x.priority)
 
     def to_dict(self) -> dict[str, Any]:

@@ -45,12 +45,12 @@ class PromptCompiler:
                 template_data["skill_content"] = skill.get_content()
                 template_data["instructions"] = f"請依照 [{skill.id}] 的說明執行任務。"
             else:
-                template_data["instructions"] = f"錯誤：找不到 Skill [{node.skill_id}]"
+                template_data["instructions"] = f"錯誤:找不到 Skill [{node.skill_id}]"
 
         # 處理控制節點指令
         elif node.type.is_control():
             if node.type.value == "control.start":
-                template_data["instructions"] = "任務開始，請準備進入下一個步驟。"
+                template_data["instructions"] = "任務開始,請準備進入下一個步驟。"
             elif node.type.value == "control.end":
                 template_data["instructions"] = "任務已完成。"
             else:
@@ -64,7 +64,7 @@ class PromptCompiler:
         template = self.env.get_template("agents_md.j2")
         return template.render(template_data)
 
-    def write_to_file(self, content: str, output_path: str | Path):
+    def write_to_file(self, content: str, output_path: str | Path) -> None:
         """寫入 AGENTS.md"""
         output_path = Path(output_path)
         try:

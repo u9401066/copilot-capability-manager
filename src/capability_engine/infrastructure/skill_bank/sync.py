@@ -1,7 +1,7 @@
 """
 Skill Sync Engine - 執行同步操作並提供事件回調
 
-這個模組負責協調 SkillBankService 和 ProfileManager，
+這個模組負責協調 SkillBankService 和 ProfileManager,
 提供高階的同步操作和事件通知。
 """
 
@@ -39,7 +39,7 @@ class SkillSyncEngine:
     """
     Skill 同步引擎
 
-    職責：
+    職責:
     1. 協調 Service 和 ProfileManager
     2. 提供高階同步 API
     3. 發送同步事件 (供 UI 更新)
@@ -77,7 +77,7 @@ class SkillSyncEngine:
         """
         同步指定 Profile 的 Skills 到活躍區
 
-        流程：
+        流程:
         1. 載入 Profile
         2. 解析所需 Skills
         3. 執行同步
@@ -124,11 +124,11 @@ class SkillSyncEngine:
         """
         根據 Capability 自動同步所需 Skills
 
-        流程：
+        流程:
         1. 解析 Capability graph.yaml
         2. 收集所需 Skills
         3. 檢查當前 Profile 是否包含這些 Skills
-        4. 執行同步 (只補足缺少的，不移除現有的)
+        4. 執行同步 (只補足缺少的,不移除現有的)
         5. 發送事件
         """
         self._emit(SyncEventType.SYNC_STARTED, {'capability_id': capability_id})
@@ -160,8 +160,8 @@ class SkillSyncEngine:
         """
         快速切換 Profile (給 UI 使用)
 
-        與 sync_profile 相同，但:
-        - 如果目標和當前相同，跳過
+        與 sync_profile 相同,但:
+        - 如果目標和當前相同,跳過
         - 提供更友好的錯誤訊息
         """
         current = self.profile_manager.get_active_profile()
@@ -201,7 +201,7 @@ class SkillSyncEngine:
         """
         初始化 Skill Bank
 
-        如果 Bank 是空的，將 .claude/skills/ 備份過去
+        如果 Bank 是空的,將 .claude/skills/ 備份過去
 
         Returns:
             (backup_count, skill_ids)
@@ -210,7 +210,7 @@ class SkillSyncEngine:
         if existing:
             return (0, [s.id for s in existing])
 
-        # 首次使用，備份現有 Skills
+        # 首次使用,備份現有 Skills
         backed_up = self.service.backup_to_bank(overwrite=False)
         return (len(backed_up), backed_up)
 

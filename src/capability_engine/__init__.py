@@ -37,6 +37,8 @@ __all__ = [
     "GraphEdge",
     # Domain - Entities
     "GraphNode",
+    # Application - Services
+    "GraphValidatorService",
     "Implementation",
     "NodeContract",
     # Domain - Value Objects

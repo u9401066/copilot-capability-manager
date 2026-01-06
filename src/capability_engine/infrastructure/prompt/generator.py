@@ -2,8 +2,8 @@
 Infrastructure - Prompt Generator
 基礎設施層 - Prompt 動態生成器
 
-這是另一種讓 Copilot 能使用能力引擎的方式：
-動態生成 .prompt.md 檔案，讓 Copilot 的 /xxx 指令能觸發能力。
+這是另一種讓 Copilot 能使用能力引擎的方式:
+動態生成 .prompt.md 檔案,讓 Copilot 的 /xxx 指令能觸發能力。
 """
 
 from dataclasses import dataclass
@@ -83,7 +83,7 @@ class PromptGenerator:
         for i, step in enumerate(steps, 1):
             lines.append(f"{i}. {step}")
 
-        # 如果有互動節點，添加確認點
+        # 如果有互動節點,添加確認點
         if interactions:
             lines.extend([
                 "",
@@ -99,7 +99,7 @@ class PromptGenerator:
             "",
             "## 技能參考",
             "",
-            "請參考以下技能文件執行：",
+            "請參考以下技能文件執行:",
             "",
         ])
 
@@ -154,14 +154,14 @@ class PromptGenerator:
                 contract = node.get("contract", {})
                 caps = contract.get("capabilities", [])
                 if caps:
-                    steps.append(f"解析並執行：{', '.join(caps)}")
+                    steps.append(f"解析並執行:{', '.join(caps)}")
             elif node_type == "control.branch":
                 conditions = node.get("conditions", [])
                 if conditions:
                     steps.append("根據條件分支處理")
             elif node_type.startswith("interaction."):
                 prompt = node.get("prompt", "等待用戶輸入")
-                steps.append(f"確認：{prompt}")
+                steps.append(f"確認:{prompt}")
 
             # 加入後繼
             for next_id in adj.get(node_id, []):
@@ -232,7 +232,7 @@ class PromptInjector:
         description = graph_data.get("description", "")
 
         context = f"""
-## 當前執行能力：{name}
+## 當前執行能力:{name}
 
 {description}
 
@@ -250,9 +250,9 @@ class PromptInjector:
 
 ### 注意事項
 
-1. 每完成一個步驟，更新 Memory Bank
-2. 遇到分支時，根據條件選擇正確路徑
-3. 遇到確認點時，等待用戶輸入
+1. 每完成一個步驟,更新 Memory Bank
+2. 遇到分支時,根據條件選擇正確路徑
+3. 遇到確認點時,等待用戶輸入
 """
         return context.strip()
 
